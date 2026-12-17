@@ -20,11 +20,12 @@ The `frontend/` directory contains the Next.js web application for the Project M
 - `src/app/`:
   - `layout.tsx`: Root layout loading self-hosted `@fontsource/*` fonts.
   - `globals.css`: Victorian Silicon CSS tokens, damask lattice, film grain, monogram crest spin, PCB pulse divider, and gold sheen card hover effects.
-  - `page.tsx`: Entry route gating `<KanbanBoard />` behind `<LoginForm />` (dummy `user`/`password` in Part 4, backed by FastAPI auth in Part 7).
-  - `page.test.tsx`: Component tests for login gating, invalid credentials, valid login, and logout.
+  - `page.tsx`: Entry route checking `/api/auth/me`, gating `<KanbanBoard />` behind `<LoginForm />`, loading board state from `GET /api/board`, and persisting mutations via `PUT /api/board`.
+  - `page.test.tsx`: Component tests mocking `@/lib/api` for session restore, login, invalid credentials, board persistence, and logout.
 - `src/lib/`:
+  - `api.ts`: Fetch client (`credentials: "same-origin"`) for `/api/auth/*` and `/api/board`.
   - `kanban.ts`: Core types (`Card`, `Column`, `BoardData`), `initialData` (5 default columns, 8 sample cards), pure drag-and-drop reducer `moveCard`, and `createId`.
-  - `kanban.test.ts`: Unit tests for `moveCard`.
+  - `kanban.test.ts`: Unit tests for `moveCard` (same-column reorder, above/below cross-column placement, drop onto column end).
 - `src/components/`:
   - `LoginForm.tsx`: Victorian Silicon sign-in form accepting username and password with inline error feedback.
   - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext`, Victorian Silicon masthead with logout control, and 5-column spread. Handles drag-and-drop, column rename, card add, inline card edit, and card delete.

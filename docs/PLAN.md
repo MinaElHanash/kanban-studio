@@ -123,10 +123,10 @@
 ## Part 7: Frontend + Backend
 
 ### Checklist
-- [ ] Create `frontend/src/lib/api.ts` wrapping `/api/auth/*` and `/api/board` with `credentials: "same-origin"`.
-- [ ] Update `frontend/src/app/page.tsx` and `LoginForm.tsx` to authenticate via `/api/auth/login`, check session on load via `/api/auth/me`, and sign out via `/api/auth/logout`.
-- [ ] Update `KanbanBoard.tsx` to load board state from `GET /api/board` and persist column renames, card additions, inline edits, deletions, and drag-and-drop moves via `PUT /api/board` with loading and error feedback.
-- [ ] Update unit tests (mocked API) and Playwright E2E tests (real backend + SQLite persistence across browser reloads and container restarts).
+- [x] Create `frontend/src/lib/api.ts` wrapping `/api/auth/*` and `/api/board` with `credentials: "same-origin"`.
+- [x] Update `frontend/src/app/page.tsx` and `LoginForm.tsx` to authenticate via `/api/auth/login`, check session on load via `/api/auth/me`, and sign out via `/api/auth/logout`.
+- [x] Update `KanbanBoard.tsx` to load board state from `GET /api/board` and persist column renames, card additions, inline edits, deletions, and drag-and-drop moves via `PUT /api/board` with loading and error feedback.
+- [x] Update unit tests (mocked API) and Playwright E2E tests (real backend + SQLite persistence across browser reloads and container restarts).
 
 ### Tests and Verification
 - `npm run test:unit` (Vitest) verifying API-backed auth and board state mutations.

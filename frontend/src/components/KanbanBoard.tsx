@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -21,13 +21,68 @@ import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
 type KanbanBoardProps = {
+  initialBoard?: BoardData;
   username?: string;
+  onPersistBoard?: (board: BoardData) => Promise<void> | void;
+  syncStatus?: "idle" | "saving" | "saved" | "error";
+  syncError?: string | null;
   onLogout?: () => void;
 };
 
-export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+export const KanbanBoard = ({
+  initialBoard,
+  username,
+  onPersistBoard,
+  syncStatus = "idle",
+  syncError = null,
+  onLogout,
+}: KanbanBoardProps) => {
+  const [board, setBoard] = useState<BoardData>(() => initialBoard ?? initialData);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const boardRef = useRef<BoardData>(board);
+  const dragMovedRef = useRef(false);
+  const renameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    boardRef.current = board;
+  }, [board]);
+
+  useEffect(() => {
+    return () => {
+      if (renameTimerRef.current) {
+        clearTimeout(renameTimerRef.current);
+      }
+    };
+  }, []);
+
+  const persistNow = useCallback(
+    (nextBoard: BoardData) => {
+      if (renameTimerRef.current) {
+        clearTimeout(renameTimerRef.current);
+        renameTimerRef.current = null;
+      }
+      if (onPersistBoard) {
+        void onPersistBoard(nextBoard);
+      }
+    },
+    [onPersistBoard]
+  );
+
+  const persistDebounced = useCallback(
+    (nextBoard: BoardData) => {
+      if (!onPersistBoard) {
+        return;
+      }
+      if (renameTimerRef.current) {
+        clearTimeout(renameTimerRef.current);
+      }
+      renameTimerRef.current = setTimeout(() => {
+        renameTimerRef.current = null;
+        void onPersistBoard(nextBoard);
+      }, 300);
+    },
+    [onPersistBoard]
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -72,6 +127,7 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
+    dragMovedRef.current = false;
   };
 
   const handleDragOver = (event: DragOverEvent) => {
@@ -83,54 +139,70 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
     const activeId = String(active.id);
     const overId = String(over.id);
 
-    setBoard((prev) => {
-      const activeCol = prev.columns.find((col) => col.cardIds.includes(activeId));
-      const overCol = prev.columns.find(
-        (col) => col.id === overId || col.cardIds.includes(overId)
-      );
+    const prev = boardRef.current;
+    const activeCol = prev.columns.find((col) => col.cardIds.includes(activeId));
+    const overCol = prev.columns.find(
+      (col) => col.id === overId || col.cardIds.includes(overId)
+    );
 
-      if (!activeCol || !overCol || activeCol.id === overCol.id) {
-        return prev;
-      }
+    if (!activeCol || !overCol || activeCol.id === overCol.id) {
+      return;
+    }
 
-      const insertAfter = !columnIdSet.has(overId) && isBelowOverMidpoint(event);
-      return {
-        ...prev,
-        columns: moveCard(prev.columns, activeId, overId, insertAfter),
-      };
-    });
+    const insertAfter = !columnIdSet.has(overId) && isBelowOverMidpoint(event);
+    const nextColumns = moveCard(prev.columns, activeId, overId, insertAfter);
+    if (nextColumns !== prev.columns) {
+      const nextBoard: BoardData = { ...prev, columns: nextColumns };
+      dragMovedRef.current = true;
+      boardRef.current = nextBoard;
+      setBoard(nextBoard);
+    }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveCardId(null);
 
-    if (!over || active.id === over.id) {
-      return;
+    const prev = boardRef.current;
+    let nextBoard = prev;
+    let changed = dragMovedRef.current;
+    dragMovedRef.current = false;
+
+    if (over && active.id !== over.id) {
+      const activeId = String(active.id);
+      const overId = String(over.id);
+      const insertAfter = !columnIdSet.has(overId) && isBelowOverMidpoint(event);
+      const nextColumns = moveCard(prev.columns, activeId, overId, insertAfter);
+      if (nextColumns !== prev.columns) {
+        nextBoard = { ...prev, columns: nextColumns };
+        boardRef.current = nextBoard;
+        setBoard(nextBoard);
+        changed = true;
+      }
     }
 
-    const activeId = String(active.id);
-    const overId = String(over.id);
-    const insertAfter = !columnIdSet.has(overId) && isBelowOverMidpoint(event);
-
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, activeId, overId, insertAfter),
-    }));
+    if (changed) {
+      persistNow(nextBoard);
+    }
   };
 
   const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
+    const prev = boardRef.current;
+    const nextBoard: BoardData = {
       ...prev,
       columns: prev.columns.map((column) =>
         column.id === columnId ? { ...column, title } : column
       ),
-    }));
+    };
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
+    persistDebounced(nextBoard);
   };
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
     const id = createId("card");
-    setBoard((prev) => ({
+    const prev = boardRef.current;
+    const nextBoard: BoardData = {
       ...prev,
       cards: {
         ...prev.cards,
@@ -141,31 +213,37 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
           ? { ...column, cardIds: [...column.cardIds, id] }
           : column
       ),
-    }));
+    };
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
+    persistNow(nextBoard);
   };
 
   const handleEditCard = (cardId: string, title: string, details: string) => {
-    setBoard((prev) => {
-      const existing = prev.cards[cardId];
-      if (!existing) {
-        return prev;
-      }
-      return {
-        ...prev,
-        cards: {
-          ...prev.cards,
-          [cardId]: {
-            ...existing,
-            title,
-            details: details || "No details yet.",
-          },
+    const prev = boardRef.current;
+    const existing = prev.cards[cardId];
+    if (!existing) {
+      return;
+    }
+    const nextBoard: BoardData = {
+      ...prev,
+      cards: {
+        ...prev.cards,
+        [cardId]: {
+          ...existing,
+          title,
+          details: details || "No details yet.",
         },
-      };
-    });
+      },
+    };
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
+    persistNow(nextBoard);
   };
 
   const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => ({
+    const prev = boardRef.current;
+    const nextBoard: BoardData = {
       ...prev,
       cards: Object.fromEntries(
         Object.entries(prev.cards).filter(([id]) => id !== cardId)
@@ -178,10 +256,21 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
             }
           : column
       ),
-    }));
+    };
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
+    persistNow(nextBoard);
   };
 
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
+  const syncLabel =
+    syncStatus === "saving"
+      ? "SAVING"
+      : syncStatus === "saved"
+        ? "SAVED"
+        : syncStatus === "error"
+          ? "SYNC ERROR"
+          : null;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#140608] bg-damask text-[#f3ead8]">
@@ -258,6 +347,21 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
                   <span>STAGES // {String(board.columns.length).padStart(2, "0")}</span>
                   <span className="text-[#8c7340]">|</span>
                   <span>CARDS // {String(totalCards).padStart(2, "0")}</span>
+                  {syncLabel && (
+                    <>
+                      <span className="text-[#8c7340]">|</span>
+                      <span
+                        data-testid="sync-status"
+                        className={
+                          syncStatus === "error"
+                            ? "text-[#f2a6b3]"
+                            : "text-[#e9d49c]"
+                        }
+                      >
+                        {syncLabel}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
               {onLogout && (
@@ -278,6 +382,15 @@ export const KanbanBoard = ({ username, onLogout }: KanbanBoardProps) => {
               )}
             </div>
           </div>
+
+          {syncError && (
+            <p
+              role="status"
+              className="mt-4 rounded-[5px] border border-[#c9a55c]/60 bg-[#3a0b14] px-3.5 py-2 font-body text-sm text-[#f3ead8]"
+            >
+              {syncError}
+            </p>
+          )}
 
           {/* Animated golden PCB circuit trace divider */}
           <div className="my-4 overflow-hidden" aria-hidden="true">

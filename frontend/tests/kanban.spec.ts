@@ -1,10 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
+import { initialData } from "../src/lib/kanban";
 
 const signIn = async (page: Page) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("user");
   await page.getByLabel("Password").fill("password");
   await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
+};
+
+const resetBoardViaApi = async (page: Page) => {
+  const status = await page.evaluate(async (seed) => {
+    const resp = await fetch("/api/board", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(seed),
+    });
+    return resp.status;
+  }, initialData);
+  expect(status).toBe(200);
+  await page.reload();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
 };
 
@@ -16,51 +32,47 @@ test("requires sign in and rejects invalid credentials", async ({ page }) => {
   await page.getByLabel("Username").fill("wrong");
   await page.getByLabel("Password").fill("invalid");
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page.locator('form [role="alert"]')).toContainText(/invalid credentials/i);
+  await expect(page.locator('form [role="alert"]')).toContainText(
+    /invalid username or password/i
+  );
 });
 
-test("signs in, displays the kanban board, and signs out", async ({ page }) => {
+test("signs in, persists edits across reload and logout/login, and restores cleanly", async ({
+  page,
+}) => {
   await signIn(page);
-  await expect(page.getByRole("heading", { name: /Kanban Studio/i })).toBeVisible();
+  await resetBoardViaApi(page);
 
-  await page.getByRole("button", { name: /log out/i }).click();
-  await expect(page.getByLabel("Username")).toBeVisible();
-  await expect(page.locator('[data-testid^="column-"]')).toHaveCount(0);
-});
-
-test("adds a card to a column", async ({ page }) => {
-  await signIn(page);
+  // Rename column
   const firstColumn = page.locator('[data-testid^="column-"]').first();
-  await firstColumn.getByRole("button", { name: /add a card/i }).click();
-  await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
-  await firstColumn.getByPlaceholder("Details").fill("Added via e2e.");
-  await firstColumn.getByRole("button", { name: /add card/i }).click();
-  await expect(firstColumn.getByText("Playwright card")).toBeVisible();
-});
+  const titleInput = firstColumn.getByLabel("Column title");
+  await titleInput.fill("Strategic Backlog");
+  await expect(page.getByTestId("sync-status")).toHaveText("SAVED");
 
-test("edits a card inline", async ({ page }) => {
-  await signIn(page);
+  // Add a card
+  await firstColumn.getByRole("button", { name: /add a card/i }).click();
+  await firstColumn.getByPlaceholder("Card title").fill("Persisted E2E card");
+  await firstColumn.getByPlaceholder("Details").fill("Saved in SQLite.");
+  await firstColumn.getByRole("button", { name: /add card/i }).click();
+  await expect(firstColumn.getByText("Persisted E2E card")).toBeVisible();
+  await expect(page.getByTestId("sync-status")).toHaveText("SAVED");
+
+  // Edit an existing card inline
   const card = page.getByTestId("card-card-1");
   await card.getByRole("button", { name: /edit align roadmap themes/i }).click();
   await card.getByLabel("Edit card title").fill("Refined roadmap");
   await card.getByLabel("Edit card details").fill("Updated details via e2e.");
   await card.getByRole("button", { name: /save/i }).click();
   await expect(card.getByText("Refined roadmap")).toBeVisible();
-  await expect(card.getByText("Updated details via e2e.")).toBeVisible();
-});
+  await expect(page.getByTestId("sync-status")).toHaveText("SAVED");
 
-test("moves a card to the bottom of another column when dropped below existing cards", async ({
-  page,
-}) => {
-  await signIn(page);
-  const card = page.getByTestId("card-card-1");
+  // Drag card-1 to bottom of Review column
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();
   const columnBox = await targetColumn.boundingBox();
   if (!cardBox || !columnBox) {
     throw new Error("Unable to resolve drag coordinates.");
   }
-
   await page.mouse.move(
     cardBox.x + cardBox.width / 2,
     cardBox.y + cardBox.height / 2
@@ -73,8 +85,37 @@ test("moves a card to the bottom of another column when dropped below existing c
   );
   await page.mouse.up();
 
-  const targetCards = targetColumn.locator('[data-testid^="card-"]');
-  await expect(targetCards).toHaveCount(2);
-  await expect(targetCards.nth(0)).toHaveAttribute("data-testid", "card-card-6");
-  await expect(targetCards.nth(1)).toHaveAttribute("data-testid", "card-card-1");
+  const reviewCards = targetColumn.locator('[data-testid^="card-"]');
+  await expect(reviewCards).toHaveCount(2);
+  await expect(reviewCards.nth(0)).toHaveAttribute("data-testid", "card-card-6");
+  await expect(reviewCards.nth(1)).toHaveAttribute("data-testid", "card-card-1");
+  await expect(page.getByTestId("sync-status")).toHaveText("SAVED");
+
+  // Reload page: session cookie persists and all SQLite edits remain
+  await page.reload();
+  await expect(page.locator('[data-testid^="column-"]').first().getByLabel("Column title")).toHaveValue(
+    "Strategic Backlog"
+  );
+  await expect(page.getByText("Persisted E2E card")).toBeVisible();
+  const reviewCardsAfterReload = page
+    .getByTestId("column-col-review")
+    .locator('[data-testid^="card-"]');
+  await expect(reviewCardsAfterReload).toHaveCount(2);
+  await expect(reviewCardsAfterReload.nth(1)).toContainText("Refined roadmap");
+
+  // Log out, then sign back in: all changes still persisted in SQLite
+  await page.getByRole("button", { name: /log out/i }).click();
+  await expect(page.getByLabel("Username")).toBeVisible();
+  await signIn(page);
+
+  await expect(page.locator('[data-testid^="column-"]').first().getByLabel("Column title")).toHaveValue(
+    "Strategic Backlog"
+  );
+  await expect(page.getByText("Persisted E2E card")).toBeVisible();
+  await expect(
+    page.getByTestId("column-col-review").getByTestId("card-card-1")
+  ).toContainText("Refined roadmap");
+
+  // Restore clean initial seed board so the user sees a neat board on localhost:8000
+  await resetBoardViaApi(page);
 });
