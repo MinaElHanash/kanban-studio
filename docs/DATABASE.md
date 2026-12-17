@@ -71,6 +71,7 @@ Matches `frontend/src/lib/kanban.ts` directly:
 1. `columns` must be a non-empty list with unique column `id` values.
 2. Every `cardId` referenced in any `column.cardIds` must exist as a key in `cards`, and no `cardId` may appear in more than one column.
 3. Each entry `cards[key]` must have `card.id == key` and a non-empty `title`.
+4. Every key in `cards` must be referenced by a column (no unreferenced orphan cards).
 
 ## Initialization and Seeding
 

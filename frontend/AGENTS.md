@@ -7,7 +7,7 @@ The `frontend/` directory contains the Next.js web application for the Project M
 ## Tech Stack
 
 - **Framework**: Next.js `16.1.6` (App Router, static export) + React `19.2.3` + TypeScript `5`
-- **Styling & Theme**: Tailwind CSS `v4` (`@tailwindcss/postcss`) styled in **"Victorian Silicon"** per `.agents/rules/Theme.md` (obsidian/maroon velvet dark surfaces, aged parchment editorial cards/columns, antique gold `1px` hairlines, SVG film-grain, damask lattice, and metallic gold sheen)
+- **Styling & Theme**: Tailwind CSS `v4` (`@tailwindcss/postcss`) styled in refined **"Victorian Silicon"** per `.agents/rules/Theme.md` and user review: deep old-money oxblood/aged-Bordeaux chrome (`#140608`, `#1e070b`, `#2c0b11`, `#4a0e19` — no pinkish/magenta tones), warm bright aged-parchment columns (`#eee4d0`), ivory cards (`#fcf8f0` -> `#f4ecdc`), antique gold `1px` hairlines (`#c9a55c`/`#e9d49c`/`#8c7340`), subtle modern rounded corners (`4px`-`10px`), SVG film-grain, damask lattice, and metallic gold sheen.
 - **Self-Hosted Fonts**: `@fontsource/cormorant-garamond`, `@fontsource/eb-garamond`, `@fontsource/cinzel`, `@fontsource/jetbrains-mono`
 - **Drag and Drop**: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`
 - **Testing**: Vitest (`jsdom`, Testing Library) and Playwright (Chromium)
@@ -16,7 +16,7 @@ The `frontend/` directory contains the Next.js web application for the Project M
 
 - `next.config.ts`: Static export configuration (`output: "export"`, `images.unoptimized: true`).
 - `vitest.config.ts`: Vitest config (`jsdom`, `@` alias to `./src`, matches `src/**/*.{test,spec}.{ts,tsx}`).
-- `playwright.config.ts`: Playwright E2E config targeting `tests/` on Chromium; respects `PLAYWRIGHT_BASE_URL` (e.g. `http://localhost:8000` for Docker verification).
+- `playwright.config.ts`: Playwright E2E config targeting `tests/` using native Chrome (`channel: process.env.PLAYWRIGHT_CHANNEL || "chrome"`); respects `PLAYWRIGHT_BASE_URL` (e.g. `http://localhost:8000` for Docker verification).
 - `src/app/`:
   - `layout.tsx`: Root layout loading self-hosted `@fontsource/*` fonts.
   - `globals.css`: Victorian Silicon CSS tokens, damask lattice, film grain, monogram crest spin, PCB pulse divider, and gold sheen card hover effects.
@@ -28,13 +28,13 @@ The `frontend/` directory contains the Next.js web application for the Project M
   - `kanban.test.ts`: Unit tests for `moveCard` (same-column reorder, above/below cross-column placement, drop onto column end).
 - `src/components/`:
   - `LoginForm.tsx`: Victorian Silicon sign-in form accepting username and password with inline error feedback.
-  - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext`, Victorian Silicon masthead with logout control, and 5-column spread. Handles drag-and-drop, column rename, card add, inline card edit, and card delete.
+  - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext` (with `pointerWithin` -> `closestCorners` collision detection, live `onDragOver`, and midpoint-aware `insertAfter` placement), Victorian Silicon masthead with telemetry/sync status (`SAVED`/`SAVING`/`SYNC ERROR`) and logout control, and 5-column spread. Handles drag-and-drop, debounced column rename persistence, card add, inline card edit, and card delete.
   - `KanbanColumn.tsx`: Droppable column (`useDroppable`), Roman numeral header (`§ I`-`§ V`), wax-seal card counter, editable title, sortable card list, and `NewCardForm`.
   - `KanbanCard.tsx`: Sortable parchment card with inline `Edit` / `Save` / `Cancel` mode (drag disabled while editing) and `Remove` action.
   - `KanbanCardPreview.tsx`: DragOverlay card preview.
   - `NewCardForm.tsx`: Collapsible inline form for adding cards.
   - `KanbanBoard.test.tsx`: Unit/component tests covering 5-column render, column rename, card create/edit/delete.
-- `tests/kanban.spec.ts`: Playwright E2E tests for load, card add, inline card edit, and cross-column drag-and-drop.
+- `tests/kanban.spec.ts`: Playwright E2E tests verifying login rejection, valid login, column rename, card create, inline card edit, cross-column bottom drop placement, and SQLite persistence across browser reload and logout/login (resetting seed board afterwards).
 
 ## Commands
 

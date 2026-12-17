@@ -1,15 +1,25 @@
 # Project Management MVP Plan
 
+## Current Progress
+
+- **Completed and committed**: Parts 1 through 7 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, and full frontend-to-backend SQLite persistence).
+- **Next task**: **Part 8: AI Connectivity** (`backend/app/ai.py` + `2+2` OpenRouter test with `openai/gpt-oss-120b`), followed by **Part 9** (`POST /api/chat` Structured Outputs) and **Part 10** (Victorian Silicon AI Chat Sidebar UI).
+
 ## Confirmed Architecture and Decisions
 
 - **Frontend**: Next.js 16 static export (`output: "export"`) served by FastAPI at `/`.
-- **Visual Theme**: Override default colors with **"Victorian Silicon"** from `.agents/rules/Theme.md` (obsidian/maroon velvet dark surfaces, aged parchment editorial cards/surfaces, antique gold `1px` hairlines and sheen, self-hosted `@fontsource/*` `Cormorant Garamond`, `EB Garamond`, `Cinzel`, and `JetBrains Mono`, subtle SVG film-grain and damask lattice).
+- **Visual Theme**: Override default colors with **"Victorian Silicon"** from `.agents/rules/Theme.md`, refined per user review to:
+  - Deep old-money oxblood / aged Bordeaux chrome (`#140608` canvas, `#1e070b`/`#2c0b11` headers, `#4a0e19` primary buttons — zero pinkish/magenta tones).
+  - Warm bright aged-parchment columns (`#eee4d0`) and ivory cards (`#fcf8f0` -> `#f4ecdc`).
+  - Antique/gilded gold (`#c9a55c`, `#e9d49c`, `#8c7340`) `1px` hairlines, subtle rounded corners (`4px`-`10px`), filigree corner ticks, PCB divider, and metallic gold sheen hover.
+  - Self-hosted `@fontsource/*` fonts (`Cormorant Garamond`, `EB Garamond`, `Cinzel`, `JetBrains Mono`).
+- **Drag and Drop**: Pointer-accurate collision detection (`pointerWithin` preferring cards, falling back to column and `closestCorners`), live `onDragOver` preview, and midpoint-aware `insertAfter` so cross-column drops land where placed (below existing cards / at bottom by default, not pushed to top).
 - **Backend**: Python 3.12 + FastAPI managed by `uv`, exposing `/api/*` and serving static frontend assets on port `8000`.
-- **Persistence**: Local SQLite database (`/app/data/pm.db`, mounted from `./data` on the host), auto-created on startup with multi-user-ready schema storing each board as JSON.
-- **Auth (MVP)**: Hardcoded credentials (`user` / `password`) backed by a `users` table and signed `HttpOnly` session cookies.
+- **Persistence**: Local SQLite database (`/app/data/pm.db`, mounted from `./data` on the host), auto-created on startup with multi-user-ready schema storing each board as validated JSON (`docs/DATABASE.md`).
+- **Auth (MVP)**: Hardcoded credentials (`user` / `password`) backed by SQLite `users` table (PBKDF2-HMAC-SHA256) and signed `HttpOnly` session cookies (`pm_session`).
 - **AI Integration**: OpenRouter (`openai/gpt-oss-120b`) using `OPENROUTER_API_KEY` from `.env` in the project root, returning Structured Outputs (`reply` + optional `updated_board`).
-- **Packaging**: Single multi-stage `Dockerfile` + Windows/macOS/Linux start and stop scripts in `scripts/`.
-- **Standards**: Simple, idiomatic code; no over-engineering; no emojis anywhere; root-cause debugging with evidence; voice briefing via `agentring` after each completed part per `.agents/rules/Code_of_Conduct.md`.
+- **Packaging & Testing**: Single multi-stage `Dockerfile` + Windows/macOS/Linux scripts in `scripts/`. Playwright uses native Chrome (`channel: process.env.PLAYWRIGHT_CHANNEL || "chrome"`) and `PLAYWRIGHT_BASE_URL=http://localhost:8000` against the live Docker container.
+- **Workflow & Standards**: Simple, idiomatic code; no over-engineering; no emojis anywhere; root-cause debugging with evidence; **commit each completed part to git before starting the next part**; call the user via `agentring call` (`--ai --voice Orus --agent-name Gemini --agents none`) after each completed part per `.agents/rules/Code_of_Conduct.md`.
 
 ---
 
@@ -142,7 +152,7 @@
 
 ### Checklist
 - [ ] Implement `backend/app/ai.py` with a minimal OpenRouter client using `httpx`, `OPENROUTER_API_KEY` from `.env`/environment, and model `openai/gpt-oss-120b`.
-- [ ] Ensure `scripts/start.ps1` and `scripts/start.sh` pass `.env` to the Docker container.
+- [x] Ensure `scripts/start.ps1` and `scripts/start.sh` pass `.env` to the Docker container.
 - [ ] Add `backend/tests/test_ai_connectivity.py` with both a mocked HTTP test and a live `"2+2"` OpenRouter connectivity test.
 
 ### Tests and Verification
