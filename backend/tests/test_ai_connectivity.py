@@ -49,14 +49,63 @@ def test_call_openrouter_mocked_request_and_response(monkeypatch: pytest.MonkeyP
 
 def test_call_openrouter_raises_on_http_error(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123")
+    calls = 0
 
     def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
         return httpx.Response(401, text="Unauthorized")
 
     transport = httpx.MockTransport(handler)
     with httpx.Client(transport=transport) as client:
         with pytest.raises(OpenRouterError, match="HTTP 401"):
             call_openrouter([{"role": "user", "content": "hi"}], client=client)
+    assert calls == 1
+
+
+def test_call_openrouter_retries_transient_ssl_eof(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123")
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise httpx.ConnectError(
+                "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol"
+            )
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": "4"}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport) as client:
+        assert ask_text("What is 2+2?", client=client) == "4"
+    assert calls == 2
+
+
+def test_call_openrouter_falls_back_on_rate_limit(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123")
+    monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
+    seen_models: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        seen_models.append(body["model"])
+        if len(seen_models) == 1:
+            return httpx.Response(429, text="Rate limited upstream")
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": "ok"}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport) as client:
+        assert ask_text("hi", client=client) == "ok"
+    assert len(seen_models) == 2
+    assert seen_models[0] == OPENROUTER_MODEL
+    assert seen_models[1] != OPENROUTER_MODEL
 
 
 def test_call_openrouter_raises_when_api_key_missing(

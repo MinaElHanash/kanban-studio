@@ -24,7 +24,7 @@ For the MVP, this runs locally in a Docker container on `http://localhost:8000`.
 - Everything packaged into a single multi-stage Docker container (`Dockerfile`)
 - Use `uv` as the package manager for Python in `backend/` and the Docker container
 - Use OpenRouter for AI calls (`OPENROUTER_API_KEY` is in `.env` in the project root)
-- Use `z-ai/glm-5.3:free` (free OpenRouter model supporting strict Structured Outputs; overridable via `OPENROUTER_MODEL`)
+- Use `nvidia/nemotron-3.5-super-vl:free` (free OpenRouter model supporting strict Structured Outputs, with automatic transient SSL/rate-limit retry & fallback; overridable via `OPENROUTER_MODEL`)
 - Use SQLite local database (`/app/data/pm.db`, mounted to `./data/pm.db`), auto-created if it does not exist (see `docs/DATABASE.md`)
 - Start and Stop server scripts for Windows, macOS, and Linux in `scripts/`
 

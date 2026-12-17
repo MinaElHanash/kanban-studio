@@ -10,7 +10,12 @@ from pydantic import BaseModel, ValidationError
 from app.models import AIChatOutput, BoardData, Card, ChatMessage, Column
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-OPENROUTER_MODEL = "z-ai/glm-5.3:free"
+OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free"
+OPENROUTER_FALLBACK_MODELS = (
+    "z-ai/glm-5.3:free",
+    "liquid/lfm-3-1.7b:free",
+)
+RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -126,6 +131,31 @@ def _extract_content(payload: dict[str, Any]) -> str:
     raise OpenRouterError("OpenRouter returned an empty response.")
 
 
+def _candidate_models(model: str | None) -> list[str]:
+    if model:
+        return [model]
+    env_model = os.environ.get("OPENROUTER_MODEL", "").strip()
+    if env_model:
+        return [env_model]
+    return [OPENROUTER_MODEL, *OPENROUTER_FALLBACK_MODELS]
+
+
+def _post_openrouter(
+    headers: dict[str, str],
+    body: dict[str, Any],
+    *,
+    timeout: float,
+    client: httpx.Client | None,
+) -> dict[str, Any]:
+    if client is not None:
+        response = client.post(OPENROUTER_API_URL, headers=headers, json=body)
+    else:
+        with httpx.Client(timeout=timeout) as http_client:
+            response = http_client.post(OPENROUTER_API_URL, headers=headers, json=body)
+    response.raise_for_status()
+    return response.json()
+
+
 def call_openrouter(
     messages: list[dict[str, str]],
     *,
@@ -135,36 +165,42 @@ def call_openrouter(
     client: httpx.Client | None = None,
 ) -> str:
     api_key = get_openrouter_api_key()
-    selected_model = model or get_openrouter_model()
-    body: dict[str, Any] = {
-        "model": selected_model,
-        "messages": messages,
-    }
-    if response_format is not None:
-        body["response_format"] = response_format
-
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
 
-    try:
-        if client is not None:
-            response = client.post(OPENROUTER_API_URL, headers=headers, json=body)
-        else:
-            with httpx.Client(timeout=timeout) as http_client:
-                response = http_client.post(OPENROUTER_API_URL, headers=headers, json=body)
-        response.raise_for_status()
-        data = response.json()
-    except httpx.HTTPStatusError as exc:
-        detail = exc.response.text[:300]
-        raise OpenRouterError(
-            f"OpenRouter returned HTTP {exc.response.status_code}: {detail}"
-        ) from exc
-    except (httpx.HTTPError, ValueError) as exc:
-        raise OpenRouterError(f"OpenRouter request failed: {exc}") from exc
+    last_error: OpenRouterError | None = None
+    for candidate_model in _candidate_models(model):
+        body: dict[str, Any] = {
+            "model": candidate_model,
+            "messages": messages,
+        }
+        if response_format is not None:
+            body["response_format"] = response_format
 
-    return _extract_content(data)
+        for attempt in range(2):
+            try:
+                data = _post_openrouter(headers, body, timeout=timeout, client=client)
+                return _extract_content(data)
+            except httpx.HTTPStatusError as exc:
+                detail = exc.response.text[:300]
+                err = OpenRouterError(
+                    f"OpenRouter returned HTTP {exc.response.status_code}: {detail}"
+                )
+                if exc.response.status_code in RETRYABLE_STATUS_CODES:
+                    last_error = err
+                    break  # Try next fallback model immediately on 429/5xx
+                raise err from exc
+            except httpx.TransportError as exc:
+                last_error = OpenRouterError(f"OpenRouter request failed: {exc}")
+                if attempt == 0:
+                    continue  # Retry once on fresh connection for transient SSL/EOF drops
+            except (httpx.HTTPError, ValueError) as exc:
+                raise OpenRouterError(f"OpenRouter request failed: {exc}") from exc
+
+    assert last_error is not None
+    raise last_error
 
 
 def ask_text(prompt: str, *, client: httpx.Client | None = None) -> str:
