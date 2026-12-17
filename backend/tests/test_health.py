@@ -15,5 +15,6 @@ def test_root_serves_hello_world_html():
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
+    assert "no-store" in response.headers.get("cache-control", "")
     assert "Hello World" in response.text
     assert "/api/health" in response.text

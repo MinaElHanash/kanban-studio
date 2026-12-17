@@ -11,12 +11,17 @@ describe("KanbanBoard AI Chat Sidebar", () => {
     render(<KanbanBoard onSendChat={onSendChat} />);
 
     expect(screen.queryByTestId("ai-chat-sidebar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("floating-ai-toggle")).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId("toggle-ai-sidebar"));
     expect(screen.getByTestId("ai-chat-sidebar")).toBeInTheDocument();
+    expect(screen.queryByTestId("floating-ai-toggle")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /close ai assistant/i }));
     expect(screen.queryByTestId("ai-chat-sidebar")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("floating-ai-toggle"));
+    expect(screen.getByTestId("ai-chat-sidebar")).toBeInTheDocument();
   });
 
   it("renders Q&A replies without modifying board, then refreshes board live on update and forwards history", async () => {

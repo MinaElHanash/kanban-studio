@@ -97,7 +97,7 @@ export const AiChatSidebar = ({
     <aside
       aria-label="AI Assistant Sidebar"
       data-testid="ai-chat-sidebar"
-      className="burgundy-panel fixed inset-y-0 right-0 z-30 flex w-full max-w-md flex-col border-l border-[#c9a55c]/55 text-[#f3ead8] shadow-[-16px_0_48px_rgba(8,2,3,0.75)] backdrop-blur-md"
+      className="burgundy-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#c9a55c]/55 text-[#f3ead8] shadow-[-16px_0_48px_rgba(8,2,3,0.75)] backdrop-blur-md"
     >
       {/* Filigree gold corner accents */}
       <span className="pointer-events-none absolute left-0 top-0 h-3.5 w-3.5 border-l-2 border-t-2 border-[#e9d49c]" />

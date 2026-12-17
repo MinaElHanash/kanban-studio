@@ -37,6 +37,18 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Project Management MVP", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def add_cache_control_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/_next/static/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    elif path.startswith("/api/") or path == "/" or path.endswith(".html"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 def get_current_user(request: Request) -> UserResponse:
     token = request.cookies.get(SESSION_COOKIE_NAME)
     if not token:

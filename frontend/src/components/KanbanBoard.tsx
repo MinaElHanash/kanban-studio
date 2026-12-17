@@ -389,8 +389,9 @@ export const KanbanBoard = ({
                 onClick={() => setIsChatOpen((prev) => !prev)}
                 aria-expanded={isChatOpen}
                 data-testid="toggle-ai-sidebar"
-                className="rounded-[6px] border border-[#c9a55c]/75 bg-[#4a0e19] px-4 py-3.5 font-caps text-[10px] tracking-[0.28em] uppercase text-[#f3ead8] shadow-[inset_0_1px_0_rgba(233,212,156,0.18)] transition hover:border-[#e9d49c] hover:bg-[#5e1421]"
+                className="flex items-center gap-2 rounded-[6px] border border-[#e9d49c] bg-[#4a0e19] px-4 py-3.5 font-caps text-[10px] tracking-[0.28em] uppercase text-[#f3ead8] shadow-[inset_0_1px_0_rgba(233,212,156,0.25)] transition hover:bg-[#5e1421]"
               >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e9d49c] shadow-[0_0_8px_#e9d49c]" />
                 {isChatOpen ? "Close AI" : "AI Assistant"}
               </button>
               {onLogout && (
@@ -493,6 +494,19 @@ export const KanbanBoard = ({
           </DragOverlay>
         </DndContext>
       </main>
+
+      {!isChatOpen && (
+        <button
+          type="button"
+          onClick={() => setIsChatOpen(true)}
+          data-testid="floating-ai-toggle"
+          aria-label="Open AI Chat"
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-[7px] border border-[#e9d49c] bg-gradient-to-b from-[#4a0e19] to-[#2c0b11] px-4 py-3 font-caps text-[10px] tracking-[0.3em] uppercase text-[#f3ead8] shadow-[0_12px_32px_rgba(8,2,3,0.75)] transition hover:from-[#5e1421] hover:to-[#3a0b14]"
+        >
+          <span className="h-2 w-2 rounded-full bg-[#e9d49c] shadow-[0_0_8px_#e9d49c]" />
+          AI Chat
+        </button>
+      )}
 
       <AiChatSidebar
         isOpen={isChatOpen}

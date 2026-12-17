@@ -80,8 +80,8 @@ test("signs in, persists edits across reload and logout/login, and restores clea
   await page.mouse.down();
   await page.mouse.move(
     columnBox.x + columnBox.width / 2,
-    columnBox.y + columnBox.height - 90,
-    { steps: 14 }
+    Math.min(columnBox.y + columnBox.height - 90, 660),
+    { steps: 20 }
   );
   await page.mouse.up();
 
