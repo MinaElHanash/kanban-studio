@@ -1,0 +1,110 @@
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi.staticfiles import StaticFiles
+
+from app.auth import (
+    SESSION_COOKIE_NAME,
+    create_session_token,
+    parse_session_token,
+    verify_password,
+)
+from app.db import (
+    get_board_for_user,
+    get_user_by_id,
+    get_user_by_username,
+    init_db,
+    save_board_for_user,
+)
+from app.models import BoardData, LoginRequest, UserResponse
+
+load_dotenv()
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = Path(os.environ.get("STATIC_DIR", str(BACKEND_DIR / "static")))
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Project Management MVP", lifespan=lifespan)
+
+
+def get_current_user(request: Request) -> UserResponse:
+    token = request.cookies.get(SESSION_COOKIE_NAME)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated.",
+        )
+    parsed = parse_session_token(token)
+    if not parsed:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid session.",
+        )
+    user_id, username = parsed
+    user = get_user_by_id(user_id)
+    if not user or user["username"] != username:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found.",
+        )
+    return UserResponse(id=user["id"], username=user["username"])
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/api/auth/login", response_model=UserResponse)
+def login(payload: LoginRequest, response: Response) -> UserResponse:
+    user = get_user_by_username(payload.username.strip())
+    if not user or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
+        )
+    token = create_session_token(user["id"], user["username"])
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return UserResponse(id=user["id"], username=user["username"])
+
+
+@app.post("/api/auth/logout")
+def logout(response: Response) -> dict[str, str]:
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return {"status": "ok"}
+
+
+@app.get("/api/auth/me", response_model=UserResponse)
+def me(current_user: UserResponse = Depends(get_current_user)) -> UserResponse:
+    return current_user
+
+
+@app.get("/api/board", response_model=BoardData)
+def read_board(current_user: UserResponse = Depends(get_current_user)) -> BoardData:
+    return get_board_for_user(current_user.id)
+
+
+@app.put("/api/board", response_model=BoardData)
+def update_board(
+    board: BoardData, current_user: UserResponse = Depends(get_current_user)
+) -> BoardData:
+    return save_board_for_user(current_user.id, board)
+
+
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")

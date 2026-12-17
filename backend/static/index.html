@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanban Studio - Scaffolding Check</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0c0708;
+      color: #f3ead8;
+      font-family: Georgia, serif;
+    }
+    main {
+      max-width: 520px;
+      padding: 2.5rem;
+      border: 1px solid #c9a55c;
+      background: #150a0e;
+    }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-weight: 400;
+      color: #e9d49c;
+    }
+    p {
+      margin: 0 0 1rem;
+      line-height: 1.6;
+    }
+    pre {
+      margin: 0;
+      padding: 0.75rem 1rem;
+      border: 1px solid #8c7340;
+      background: #0c0708;
+      color: #c9a55c;
+      font-family: Consolas, monospace;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hello World</h1>
+    <p>FastAPI static serving and API scaffolding check.</p>
+    <pre id="health-output">Checking /api/health...</pre>
+  </main>
+  <script>
+    fetch("/api/health")
+      .then((res) => res.json())
+      .then((data) => {
+        document.getElementById("health-output").textContent = JSON.stringify(data);
+      })
+      .catch((err) => {
+        document.getElementById("health-output").textContent = "Error: " + err.message;
+      });
+  </script>
+</body>
+</html>

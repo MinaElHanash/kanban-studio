@@ -11,10 +11,16 @@ describe("moveCard", () => {
     expect(result[0].cardIds).toEqual(["card-2", "card-1"]);
   });
 
-  it("moves cards to another column", () => {
+  it("moves cards above target card in another column by default", () => {
     const result = moveCard(baseColumns, "card-2", "card-3");
     expect(result[0].cardIds).toEqual(["card-1"]);
     expect(result[1].cardIds).toEqual(["card-2", "card-3"]);
+  });
+
+  it("moves cards below target card in another column when insertAfter is true", () => {
+    const result = moveCard(baseColumns, "card-2", "card-3", true);
+    expect(result[0].cardIds).toEqual(["card-1"]);
+    expect(result[1].cardIds).toEqual(["card-3", "card-2"]);
   });
 
   it("drops cards to the end of a column", () => {

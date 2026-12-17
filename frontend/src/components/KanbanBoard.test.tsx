@@ -43,4 +43,36 @@ describe("KanbanBoard", () => {
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
   });
+
+  it("edits an existing card inline and supports cancel", async () => {
+    render(<KanbanBoard />);
+    const card = screen.getByTestId("card-card-1");
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+
+    const titleInput = within(card).getByLabelText("Edit card title");
+
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Temporary title");
+    await userEvent.click(within(card).getByRole("button", { name: /cancel/i }));
+
+    expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+    const titleInput2 = within(card).getByLabelText("Edit card title");
+    const detailsInput2 = within(card).getByLabelText("Edit card details");
+
+    await userEvent.clear(titleInput2);
+    await userEvent.type(titleInput2, "Revised roadmap themes");
+    await userEvent.clear(detailsInput2);
+    await userEvent.type(detailsInput2, "Updated quarterly targets.");
+    await userEvent.click(within(card).getByRole("button", { name: /save/i }));
+
+    expect(within(card).getByText("Revised roadmap themes")).toBeInTheDocument();
+    expect(within(card).getByText("Updated quarterly targets.")).toBeInTheDocument();
+  });
 });

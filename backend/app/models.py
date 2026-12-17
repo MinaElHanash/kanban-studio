@@ -1,0 +1,61 @@
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+class Card(BaseModel):
+    id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    details: str = ""
+
+    @field_validator("title")
+    @classmethod
+    def title_must_not_be_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Card title must not be empty.")
+        return stripped
+
+
+class Column(BaseModel):
+    id: str = Field(min_length=1)
+    title: str
+    cardIds: list[str] = Field(default_factory=list)
+
+
+class BoardData(BaseModel):
+    columns: list[Column] = Field(min_length=1)
+    cards: dict[str, Card] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_integrity(self) -> "BoardData":
+        col_ids = [col.id for col in self.columns]
+        if len(col_ids) != len(set(col_ids)):
+            raise ValueError("Column IDs must be unique.")
+
+        for key, card in self.cards.items():
+            if card.id != key:
+                raise ValueError(f"Card key '{key}' does not match card.id '{card.id}'.")
+
+        seen_cards: set[str] = set()
+        for col in self.columns:
+            for card_id in col.cardIds:
+                if card_id not in self.cards:
+                    raise ValueError(f"Column '{col.id}' references missing card '{card_id}'.")
+                if card_id in seen_cards:
+                    raise ValueError(f"Card '{card_id}' appears more than once across columns.")
+                seen_cards.add(card_id)
+
+        orphans = set(self.cards.keys()) - seen_cards
+        if orphans:
+            raise ValueError(f"Unreferenced orphan cards found: {sorted(orphans)}")
+
+        return self
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1)
+    password: str = Field(min_length=1)
+
+
+class UserResponse(BaseModel):
+    id: int
+    username: str

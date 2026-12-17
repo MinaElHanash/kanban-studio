@@ -1,37 +1,186 @@
-# High level steps for project
+# Project Management MVP Plan
 
-Part 1: Plan
+## Confirmed Architecture and Decisions
 
-Enrich this document to plan out each of these parts in detail, with substeps listed out as a checklist to be checked off by the agent, and with tests and success critieria for each. Also create an AGENTS.md file inside the frontend directory that describes the existing code there. Ensure the user checks and approves the plan.
+- **Frontend**: Next.js 16 static export (`output: "export"`) served by FastAPI at `/`.
+- **Visual Theme**: Override default colors with **"Victorian Silicon"** from `.agents/rules/Theme.md` (obsidian/maroon velvet dark surfaces, aged parchment editorial cards/surfaces, antique gold `1px` hairlines and sheen, self-hosted `@fontsource/*` `Cormorant Garamond`, `EB Garamond`, `Cinzel`, and `JetBrains Mono`, subtle SVG film-grain and damask lattice).
+- **Backend**: Python 3.12 + FastAPI managed by `uv`, exposing `/api/*` and serving static frontend assets on port `8000`.
+- **Persistence**: Local SQLite database (`/app/data/pm.db`, mounted from `./data` on the host), auto-created on startup with multi-user-ready schema storing each board as JSON.
+- **Auth (MVP)**: Hardcoded credentials (`user` / `password`) backed by a `users` table and signed `HttpOnly` session cookies.
+- **AI Integration**: OpenRouter (`openai/gpt-oss-120b`) using `OPENROUTER_API_KEY` from `.env` in the project root, returning Structured Outputs (`reply` + optional `updated_board`).
+- **Packaging**: Single multi-stage `Dockerfile` + Windows/macOS/Linux start and stop scripts in `scripts/`.
+- **Standards**: Simple, idiomatic code; no over-engineering; no emojis anywhere; root-cause debugging with evidence; voice briefing via `agentring` after each completed part per `.agents/rules/Code_of_Conduct.md`.
 
-Part 2: Scaffolding
+---
 
-Set up the Docker infrastructure, the backend in backend/ with FastAPI, and write the start and stop scripts in the scripts/ directory. This should serve example static HTML to confirm that a 'hello world' example works running locally and also make an API call.
+## Part 1: Plan
 
-Part 3: Add in Frontend
+### Checklist
+- [x] Review `AGENTS.md`, `docs/PLAN.md`, `.agents/rules/Theme.md`, `.agents/rules/Code_of_Conduct.md`, and existing `frontend/` code.
+- [x] Enrich `docs/PLAN.md` with detailed checklists, tests, and success criteria for Parts 1-10.
+- [x] Create `frontend/AGENTS.md` describing the existing frontend codebase and conventions.
+- [x] Review and obtain user approval on the enriched `docs/PLAN.md` and `frontend/AGENTS.md`.
 
-Now update so that the frontend is statically built and served, so that the app has the demo Kanban board displayed at /. Comprehensive unit and integration tests.
+### Tests and Verification
+- Verify `docs/PLAN.md` covers all 10 parts with actionable substeps, test commands, and pass criteria.
+- Verify `frontend/AGENTS.md` accurately matches the files, dependencies, and test scripts in `frontend/`.
 
-Part 4: Add in a fake user sign in experience
+### Success Criteria
+- Both documentation files are accurate, concise, emoji-free, and approved by the user before Part 2 begins.
 
-Now update so that on first hitting /, you need to log in with dummy credentials ("user", "password") in order to see the Kanban, and you can log out. Comprehensive tests.
+---
 
-Part 5: Database modeling
+## Part 2: Scaffolding
 
-Now propose a database schema for the Kanban, saving it as JSON. Document the database approach in docs/ and get user sign off.
+### Checklist
+- [x] Initialize `backend/` Python project with `uv` (`backend/pyproject.toml`, `backend/uv.lock`) containing `fastapi`, `uvicorn[standard]`, `httpx`, `pydantic`, `python-dotenv`, and dev dependencies `pytest`, `pytest-asyncio`.
+- [x] Create `backend/app/main.py` with `GET /api/health` returning `{"status": "ok"}` and static file serving at `/` (initial hello-world HTML that fetches and displays `/api/health`).
+- [x] Add `Dockerfile` and `.dockerignore` packaging the FastAPI backend with `uv`.
+- [x] Create start and stop scripts in `scripts/`: `start.ps1`, `stop.ps1` (Windows), `start.sh`, `stop.sh` (macOS/Linux).
+- [x] Update `backend/AGENTS.md` and `scripts/AGENTS.md`.
+- [x] Add `backend/tests/test_health.py`.
 
-Part 6: Backend
+### Tests and Verification
+- Backend unit test: `uv run pytest` inside `backend/` verifies `GET /api/health` returns `200` and `GET /` serves the hello-world HTML.
+- Container test: run `scripts/start.ps1`, curl `http://localhost:8000/` and `http://localhost:8000/api/health`, verify both succeed, then run `scripts/stop.ps1`.
 
-Now add API routes to allow the backend to read and change the Kanban for a given user; test this thoroughly with backend unit tests. The database should be created if it doesn't exist.
+### Success Criteria
+- Docker container builds cleanly, starts via `scripts/start.ps1`, serves the hello-world page at `http://localhost:8000/`, successfully fetches `/api/health` from the browser/client, and stops cleanly via `scripts/stop.ps1`.
 
-Part 7: Frontend + Backend
+---
 
-Now have the frontend actually use the backend API, so that the app is a proper persistent Kanban board. Test very throughly.
+## Part 3: Add in Frontend
 
-Part 8: AI connectivity
+### Checklist
+- [x] Configure `frontend/next.config.ts` with `output: "export"` for static builds (`frontend/out/`).
+- [x] Install self-hosted `@fontsource/cormorant-garamond`, `@fontsource/eb-garamond`, `@fontsource/cinzel`, and `@fontsource/jetbrains-mono`.
+- [x] Restyle `frontend/src/app/layout.tsx`, `globals.css`, and all Kanban components (`KanbanBoard`, `KanbanColumn`, `KanbanCard`, `KanbanCardPreview`, `NewCardForm`) into the "Victorian Silicon" theme from `.agents/rules/Theme.md`.
+- [x] Add inline card editing (`title` and `details`) in `KanbanCard.tsx`, wired through `KanbanColumn.tsx` and `KanbanBoard.tsx`, ensuring interactive controls do not accidentally trigger drag-and-drop.
+- [x] Update `Dockerfile` to a multi-stage build (Node stage builds `frontend/out/`, Python/`uv` stage copies `frontend/out/` and serves it at `/`).
+- [x] Update `frontend/AGENTS.md` to reflect static export, theme tokens, and card editing.
+- [x] Add/update Vitest unit/component tests and Playwright E2E tests (including card editing).
 
-Now allow the backend to make an AI call via OpenRouter. Test connectivity with a simple "2+2" test and ensure the AI call is working.
+### Tests and Verification
+- Frontend unit/component tests: `npm run test:unit` (Vitest) covering `moveCard`, 5-column render, column rename, card create, inline card edit, and card delete.
+- Frontend static build & lint: `npm run lint` and `npm run build` succeed cleanly.
+- Docker integration & E2E: build and start Docker container, verify `http://localhost:8000/` renders the Victorian Silicon Kanban board, and run Playwright E2E tests against `http://localhost:8000`.
 
-Part 9: Now extend the backend call so that it always calls the AI with the JSON of the Kanban board, plus the user's question (and conversation history). The AI should respond with Structured Outputs that includes the response to the user and optionaly an update to the Kanban. Test thoroughly.
+### Success Criteria
+- `http://localhost:8000/` served by FastAPI inside Docker displays the full Victorian Silicon Kanban board with drag-and-drop, column renaming, and card create/edit/delete; all unit and E2E tests pass.
 
-Part 10: Now add a beautiful sidebar widget to the UI supporting full AI chat, and allowing the LLM (as it determines) to update the Kanban based on its Structured Outputs. If the AI updates the Kanban, then the UI should refresh automatically.
+---
+
+## Part 4: Add in a Fake User Sign-In Experience
+
+### Checklist
+- [x] Create `frontend/src/components/LoginForm.tsx` styled in Victorian Silicon accepting `user` / `password` and displaying a clear error for invalid credentials.
+- [x] Gate `KanbanBoard` in `frontend/src/app/page.tsx` behind sign-in state so unauthenticated users see the login screen at `/`.
+- [x] Add a Logout button in the Kanban header returning the user to the login screen.
+- [x] Add Vitest component tests and Playwright E2E tests covering invalid login, valid login (`user` / `password`), board access, and logout.
+
+### Tests and Verification
+- `npm run test:unit`: verifies login gate, error message on wrong credentials, successful login reveals board, logout returns to login screen.
+- `npm run test:e2e` against Docker container on `http://localhost:8000`: verifies full sign-in, board interactions, and sign-out flow.
+
+### Success Criteria
+- First visit to `/` requires signing in with `user` / `password`; invalid logins are rejected; logout cleanly returns to the sign-in form; all unit and E2E tests pass.
+
+---
+
+## Part 5: Database Modeling
+
+### Checklist
+- [x] Design SQLite schema supporting multiple users (`users` table) and one JSON Kanban board per user (`boards` table storing `data_json`).
+- [x] Document schema, constraints, default user/board seeding, auto-creation behavior, and JSON structure in `docs/DATABASE.md`.
+- [x] Present `docs/DATABASE.md` to the user and obtain sign-off before implementing Part 6.
+
+### Tests and Verification
+- Verify schema supports future multi-user expansion, enforces 1 board per user for MVP, and cleanly maps to the frontend `BoardData` JSON shape.
+
+### Success Criteria
+- `docs/DATABASE.md` is complete, concise, and explicitly approved by the user.
+
+---
+
+## Part 6: Backend
+
+### Checklist
+- [x] Implement `backend/app/db.py`: auto-create SQLite database and tables if missing, seed default `user` (`password` hashed with PBKDF2-HMAC-SHA256) and default 5-column Kanban board JSON, and provide board read/write functions.
+- [x] Implement `backend/app/models.py`: Pydantic schemas for `Card`, `Column`, `BoardData` (with referential integrity checks between `columns[].cardIds` and `cards`), and auth payloads.
+- [x] Implement `backend/app/auth.py`: password verification, signed `HttpOnly` session cookies, and `get_current_user` dependency.
+- [x] Add FastAPI routes in `backend/app/main.py`: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/board`, `PUT /api/board`.
+- [x] Write thorough `pytest` unit/integration tests in `backend/tests/test_api.py` using isolated temporary SQLite databases.
+- [x] Update `backend/AGENTS.md`.
+
+### Tests and Verification
+- `uv run pytest` inside `backend/`: tests DB auto-creation on fresh path, default seeding, login success/failure, `HttpOnly` cookie session, logout clearing session, unauthorized `401` on `/api/board`, `GET /api/board`, `PUT /api/board` persistence across requests, and `422` validation on malformed board payloads.
+
+### Success Criteria
+- Database is created automatically when absent; all auth and Kanban CRUD routes pass `pytest` with zero failures.
+
+---
+
+## Part 7: Frontend + Backend
+
+### Checklist
+- [ ] Create `frontend/src/lib/api.ts` wrapping `/api/auth/*` and `/api/board` with `credentials: "same-origin"`.
+- [ ] Update `frontend/src/app/page.tsx` and `LoginForm.tsx` to authenticate via `/api/auth/login`, check session on load via `/api/auth/me`, and sign out via `/api/auth/logout`.
+- [ ] Update `KanbanBoard.tsx` to load board state from `GET /api/board` and persist column renames, card additions, inline edits, deletions, and drag-and-drop moves via `PUT /api/board` with loading and error feedback.
+- [ ] Update unit tests (mocked API) and Playwright E2E tests (real backend + SQLite persistence across browser reloads and container restarts).
+
+### Tests and Verification
+- `npm run test:unit` (Vitest) verifying API-backed auth and board state mutations.
+- `uv run pytest` (backend).
+- Docker container E2E test (`npm run test:e2e` against `http://localhost:8000`): sign in, rename a column, add/edit/move/delete cards, reload the page, confirm all changes persist from SQLite, sign out, and confirm protected state clears.
+
+### Success Criteria
+- Full persistent Kanban board running in Docker; changes survive page reloads and container restarts (via mounted `./data` SQLite file); all unit, backend, and E2E tests pass.
+
+---
+
+## Part 8: AI Connectivity
+
+### Checklist
+- [ ] Implement `backend/app/ai.py` with a minimal OpenRouter client using `httpx`, `OPENROUTER_API_KEY` from `.env`/environment, and model `openai/gpt-oss-120b`.
+- [ ] Ensure `scripts/start.ps1` and `scripts/start.sh` pass `.env` to the Docker container.
+- [ ] Add `backend/tests/test_ai_connectivity.py` with both a mocked HTTP test and a live `"2+2"` OpenRouter connectivity test.
+
+### Tests and Verification
+- `uv run pytest backend/tests/test_ai_connectivity.py`: mocked unit test passes and live OpenRouter call confirms `2+2` returns `4` using `openai/gpt-oss-120b`.
+
+### Success Criteria
+- Backend reliably authenticates to OpenRouter with `OPENROUTER_API_KEY` and receives valid responses from `openai/gpt-oss-120b`.
+
+---
+
+## Part 9: AI Kanban Structured Outputs
+
+### Checklist
+- [ ] Define Structured Output models in `backend/app/models.py`: `ChatMessage`, `ChatRequest`, `AIChatOutput` (`reply: str`, `updated_board: BoardData | None`), and `ChatResponse` (`reply: str`, `board: BoardData`, `board_updated: bool`).
+- [ ] Extend `backend/app/ai.py` to send a clear system prompt, the current board JSON, conversation history, and user message to OpenRouter using JSON Schema `response_format` Structured Outputs.
+- [ ] Add `POST /api/chat` in `backend/app/main.py` (authenticated via `get_current_user`), validating any returned `updated_board`, saving it to SQLite when present, and returning the reply plus current board state.
+- [ ] Add comprehensive tests in `backend/tests/test_chat.py` covering Q&A without edits, creating cards, editing cards, moving cards, multi-card batch updates, SQLite persistence, and error handling on invalid AI responses.
+
+### Tests and Verification
+- `uv run pytest backend/tests/test_chat.py`: mocked structured-output tests cover all operations and edge cases, plus a live OpenRouter integration check verifying structured JSON output and board mutation.
+
+### Success Criteria
+- `POST /api/chat` consistently returns valid structured output, answers questions accurately without corrupting the board, and cleanly persists single or multi-card changes to SQLite.
+
+---
+
+## Part 10: AI Chat Sidebar UI
+
+### Checklist
+- [ ] Build `frontend/src/components/AiChatSidebar.tsx` styled in Victorian Silicon (collapsible/docked sidebar, message history, prompt input, loading state, error banner, and board-updated indicator).
+- [ ] Add `sendChatMessage` to `frontend/src/lib/api.ts` and integrate `AiChatSidebar` into `KanbanBoard.tsx`.
+- [ ] Automatically refresh the Kanban board UI state whenever `POST /api/chat` returns `board_updated: true`.
+- [ ] Add Vitest component tests for the AI chat sidebar (sending messages, rendering replies, live board refresh on update, error handling).
+- [ ] Add Playwright E2E test verifying AI chat interaction and automatic board refresh in the running Docker container.
+- [ ] Perform final end-to-end verification of `scripts/start.ps1`, full UI/API/AI workflows, and `scripts/stop.ps1`.
+
+### Tests and Verification
+- `npm run test:unit`, `uv run pytest`, `npm run build`, and `npm run test:e2e` against the running Docker container on `http://localhost:8000`.
+
+### Success Criteria
+- Users can chat with the AI in the Victorian Silicon sidebar, ask questions about their project, and instruct the AI to create, edit, or move one or more cards with immediate UI refresh and SQLite persistence.

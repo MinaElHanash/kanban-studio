@@ -5,16 +5,12 @@ type KanbanCardPreviewProps = {
 };
 
 export const KanbanCardPreview = ({ card }: KanbanCardPreviewProps) => (
-  <article className="rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_18px_32px_rgba(3,33,71,0.16)]">
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
-          {card.title}
-        </h4>
-        <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
-          {card.details}
-        </p>
-      </div>
-    </div>
+  <article className="gold-sheen-card rounded-[6px] border border-[#e9d49c] border-l-2 border-l-[#4a0e19] px-3.5 py-3 text-[#141012] shadow-[0_18px_36px_rgba(0,0,0,0.45)]">
+    <h4 className="font-display text-[1.12rem] leading-snug font-semibold text-[#141012]">
+      {card.title}
+    </h4>
+    <p className="mt-1.5 font-body text-[0.94rem] leading-[1.45] text-[#5a6472]">
+      {card.details}
+    </p>
   </article>
 );

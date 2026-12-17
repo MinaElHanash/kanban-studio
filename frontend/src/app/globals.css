@@ -1,20 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --accent-yellow: #ecad0a;
-  --primary-blue: #209dd7;
-  --secondary-purple: #753991;
-  --navy-dark: #032147;
-  --gray-text: #888888;
-  --surface: #f7f8fb;
-  --surface-strong: #ffffff;
-  --stroke: rgba(3, 33, 71, 0.08);
-  --shadow: 0 18px 40px rgba(3, 33, 71, 0.12);
+  --oxblood-canvas: #140608;
+  --oxblood-deep: #1e070b;
+  --oxblood-rich: #2c0b11;
+  --oxblood-accent: #4a0e19;
+  --oxblood-hover: #5e1421;
+  --gold: #c9a55c;
+  --gold-bright: #e9d49c;
+  --gold-antique: #8c7340;
+  --parchment: #f3ead8;
+  --parchment-aged: #e7dac0;
+  --bone: #e8dfcf;
+  --steel-gray: #5a6472;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-caps: "Cinzel", Georgia, serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
 }
 
 @theme inline {
-  --color-background: var(--surface);
-  --color-foreground: var(--navy-dark);
+  --color-background: var(--oxblood-canvas);
+  --color-foreground: var(--parchment);
   --font-sans: var(--font-body);
 }
 
@@ -23,12 +31,129 @@
 }
 
 body {
-  background: var(--surface);
-  color: var(--navy-dark);
-  font-family: var(--font-body), "Segoe UI", sans-serif;
+  background-color: var(--oxblood-canvas);
+  color: var(--parchment);
+  font-family: var(--font-body);
   margin: 0;
+  min-height: 100vh;
 }
 
 .font-display {
-  font-family: var(--font-display), "Segoe UI", sans-serif;
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-caps {
+  font-family: var(--font-caps);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Gilded gradient italic accent for display titles */
+.text-gilded {
+  background: linear-gradient(115deg, #a68443 0%, #f0deb0 42%, #c9a55c 68%, #faf0d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Deep midnight oxblood canvas with subtle antique gold damask lattice */
+.bg-damask {
+  background-color: #140608;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(201, 165, 92, 0.09), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 88% 100%, rgba(74, 14, 25, 0.25), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23c9a55c' stroke-opacity='0.05' stroke-width='0.75'%3E%3Cpath d='M32 2 L62 32 L32 62 L2 32 Z'/%3E%3Cpath d='M32 14 L50 32 L32 50 L14 32 Z'/%3E%3Ccircle cx='32' cy='32' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 64px 64px;
+}
+
+/* Warm bright aged-parchment columns with delicate damask lattice */
+.bg-damask-parchment {
+  background-color: #eee4d0;
+  background-image:
+    linear-gradient(180deg, rgba(252, 248, 239, 0.55) 0%, rgba(235, 222, 198, 0.72) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%238c7340' stroke-opacity='0.065' stroke-width='0.75'%3E%3Cpath d='M28 2 L54 28 L28 54 L2 28 Z'/%3E%3Ccircle cx='28' cy='28' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 56px 56px;
+}
+
+/* Deep old-money aged-Bordeaux velvet panel with top gilded hairline */
+.burgundy-panel {
+  background: linear-gradient(180deg, rgba(42, 10, 16, 0.95) 0%, rgba(24, 6, 9, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(233, 212, 156, 0.16),
+    0 22px 50px rgba(8, 2, 3, 0.6);
+}
+
+/* Fixed subtle SVG film-grain overlay across viewport */
+.film-grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Metallic gold sheen sweep on card hover */
+.gold-sheen-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #fcf8f0 0%, #f4ecdc 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 14px rgba(24, 6, 9, 0.1);
+}
+
+.gold-sheen-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(233, 212, 156, 0.45) 48%,
+    rgba(201, 165, 92, 0.16) 56%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.gold-sheen-card:hover::after {
+  transform: translateX(130%);
+}
+
+/* Rotating circular monogram crest */
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-crest-spin {
+  animation: slow-spin 36s linear infinite;
+}
+
+/* Animated golden PCB circuit trace travelling pulse */
+@keyframes pcb-pulse {
+  0% {
+    stroke-dashoffset: 360;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pcb-pulse-line {
+  stroke-dasharray: 56 304;
+  animation: pcb-pulse 5.5s linear infinite;
 }
