@@ -9,7 +9,8 @@ Python 3.12 FastAPI backend managed with `uv`.
 - `app/models.py`: Pydantic models (`Card`, `Column`, `BoardData` with referential integrity validation, `LoginRequest`, `UserResponse`).
 - `app/auth.py`: PBKDF2-HMAC-SHA256 password hashing and signed `HttpOnly` session cookies (`pm_session`).
 - `app/db.py`: SQLite persistence layer (`DB_PATH`) that auto-creates tables, seeds the default `user` / `password` account and initial 5-column Kanban board, and reads/writes JSON board documents.
-- `tests/`: Automated `pytest` suite (`test_health.py`, `test_api.py`).
+- `app/ai.py`: Minimal OpenRouter `httpx` client using `OPENROUTER_API_KEY` (loaded from `.env` / environment) and default free structured-output model `z-ai/glm-5.3:free` (overridable via `OPENROUTER_MODEL`).
+- `tests/`: Automated `pytest` suite (`test_health.py`, `test_api.py`, `test_ai_connectivity.py`).
 
 ## Commands
 

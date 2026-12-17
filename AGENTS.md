@@ -24,7 +24,7 @@ For the MVP, this runs locally in a Docker container on `http://localhost:8000`.
 - Everything packaged into a single multi-stage Docker container (`Dockerfile`)
 - Use `uv` as the package manager for Python in `backend/` and the Docker container
 - Use OpenRouter for AI calls (`OPENROUTER_API_KEY` is in `.env` in the project root)
-- Use `openai/gpt-oss-120b` as the model with Structured Outputs
+- Use `z-ai/glm-5.3:free` (free OpenRouter model supporting strict Structured Outputs; overridable via `OPENROUTER_MODEL`)
 - Use SQLite local database (`/app/data/pm.db`, mounted to `./data/pm.db`), auto-created if it does not exist (see `docs/DATABASE.md`)
 - Start and Stop server scripts for Windows, macOS, and Linux in `scripts/`
 
@@ -50,6 +50,6 @@ Per user direction, the default palette is overridden by `.agents/rules/Theme.md
 ## Working Documentation
 
 All documents for planning and executing this project live in `docs/`:
-- `docs/PLAN.md` - Master 10-part checklist, confirmed decisions, tests, and progress (Parts 1-7 complete and committed; next up is Part 8).
+- `docs/PLAN.md` - Master 10-part checklist, confirmed decisions, tests, and progress (Parts 1-8 complete and committed; next up is Part 9).
 - `docs/DATABASE.md` - Approved SQLite schema, JSON integrity rules, and seeding behavior.
 - `frontend/AGENTS.md`, `backend/AGENTS.md`, `scripts/AGENTS.md` - Component-level guides.

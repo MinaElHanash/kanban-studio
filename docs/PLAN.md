@@ -2,8 +2,8 @@
 
 ## Current Progress
 
-- **Completed and committed**: Parts 1 through 7 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, and full frontend-to-backend SQLite persistence).
-- **Next task**: **Part 8: AI Connectivity** (`backend/app/ai.py` + `2+2` OpenRouter test with `openai/gpt-oss-120b`), followed by **Part 9** (`POST /api/chat` Structured Outputs) and **Part 10** (Victorian Silicon AI Chat Sidebar UI).
+- **Completed and committed**: Parts 1 through 8 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, full frontend-to-backend SQLite persistence, and OpenRouter AI connectivity).
+- **Next task**: **Part 9: AI Kanban Structured Outputs** (`POST /api/chat` with validated Structured Outputs and SQLite persistence), followed by **Part 10** (collapsible Victorian Silicon AI Chat Sidebar UI, defaulting to closed).
 
 ## Confirmed Architecture and Decisions
 
@@ -17,7 +17,7 @@
 - **Backend**: Python 3.12 + FastAPI managed by `uv`, exposing `/api/*` and serving static frontend assets on port `8000`.
 - **Persistence**: Local SQLite database (`/app/data/pm.db`, mounted from `./data` on the host), auto-created on startup with multi-user-ready schema storing each board as validated JSON (`docs/DATABASE.md`).
 - **Auth (MVP)**: Hardcoded credentials (`user` / `password`) backed by SQLite `users` table (PBKDF2-HMAC-SHA256) and signed `HttpOnly` session cookies (`pm_session`).
-- **AI Integration**: OpenRouter (`openai/gpt-oss-120b`) using `OPENROUTER_API_KEY` from `.env` in the project root, returning Structured Outputs (`reply` + optional `updated_board`).
+- **AI Integration**: OpenRouter (`z-ai/glm-5.3:free`, overridable via `OPENROUTER_MODEL`, supporting strict `structured_outputs`) using `OPENROUTER_API_KEY` from `.env` in the project root, returning Structured Outputs (`reply` + optional `updated_board`). AI may create/edit/move/delete cards and rename columns while keeping the 5 columns fixed; chat history is kept in the browser session; sidebar defaults to closed.
 - **Packaging & Testing**: Single multi-stage `Dockerfile` + Windows/macOS/Linux scripts in `scripts/`. Playwright uses native Chrome (`channel: process.env.PLAYWRIGHT_CHANNEL || "chrome"`) and `PLAYWRIGHT_BASE_URL=http://localhost:8000` against the live Docker container.
 - **Workflow & Standards**: Simple, idiomatic code; no over-engineering; no emojis anywhere; root-cause debugging with evidence; **commit each completed part to git before starting the next part**; call the user via `agentring call` (`--ai --voice Orus --agent-name Gemini --agents none`) after each completed part per `.agents/rules/Code_of_Conduct.md`.
 
@@ -151,9 +151,9 @@
 ## Part 8: AI Connectivity
 
 ### Checklist
-- [ ] Implement `backend/app/ai.py` with a minimal OpenRouter client using `httpx`, `OPENROUTER_API_KEY` from `.env`/environment, and model `openai/gpt-oss-120b`.
+- [x] Implement `backend/app/ai.py` with a minimal OpenRouter client using `httpx`, `OPENROUTER_API_KEY` from `.env`/environment, and free model `z-ai/glm-5.3:free` (overridable via `OPENROUTER_MODEL`).
 - [x] Ensure `scripts/start.ps1` and `scripts/start.sh` pass `.env` to the Docker container.
-- [ ] Add `backend/tests/test_ai_connectivity.py` with both a mocked HTTP test and a live `"2+2"` OpenRouter connectivity test.
+- [x] Add `backend/tests/test_ai_connectivity.py` with both mocked HTTP tests and a live `"2+2"` OpenRouter connectivity test.
 
 ### Tests and Verification
 - `uv run pytest backend/tests/test_ai_connectivity.py`: mocked unit test passes and live OpenRouter call confirms `2+2` returns `4` using `openai/gpt-oss-120b`.
