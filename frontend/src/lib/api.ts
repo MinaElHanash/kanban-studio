@@ -5,6 +5,17 @@ export type AuthUser = {
   username: string;
 };
 
+export type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type ChatResponse = {
+  reply: string;
+  board: BoardData;
+  board_updated: boolean;
+};
+
 const parseError = async (response: Response, fallback: string): Promise<string> => {
   try {
     const data = (await response.json()) as { detail?: string };
@@ -81,4 +92,20 @@ export const saveBoard = async (board: BoardData): Promise<BoardData> => {
     throw new Error(await parseError(response, "Failed to save board."));
   }
   return (await response.json()) as BoardData;
+};
+
+export const sendChatMessage = async (
+  message: string,
+  history: ChatMessage[]
+): Promise<ChatResponse> => {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history }),
+  });
+  if (!response.ok) {
+    throw new Error(await parseError(response, "Unable to reach AI assistant."));
+  }
+  return (await response.json()) as ChatResponse;
 };

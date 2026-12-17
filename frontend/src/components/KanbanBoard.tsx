@@ -14,8 +14,10 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { AiChatSidebar } from "@/components/AiChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { sendChatMessage, type ChatMessage, type ChatResponse } from "@/lib/api";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
@@ -24,6 +26,8 @@ type KanbanBoardProps = {
   initialBoard?: BoardData;
   username?: string;
   onPersistBoard?: (board: BoardData) => Promise<void> | void;
+  onSendChat?: (message: string, history: ChatMessage[]) => Promise<ChatResponse>;
+  onAiBoardSync?: (board: BoardData) => void;
   syncStatus?: "idle" | "saving" | "saved" | "error";
   syncError?: string | null;
   onLogout?: () => void;
@@ -33,12 +37,15 @@ export const KanbanBoard = ({
   initialBoard,
   username,
   onPersistBoard,
+  onSendChat,
+  onAiBoardSync,
   syncStatus = "idle",
   syncError = null,
   onLogout,
 }: KanbanBoardProps) => {
   const [board, setBoard] = useState<BoardData>(() => initialBoard ?? initialData);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const boardRef = useRef<BoardData>(board);
   const dragMovedRef = useRef(false);
   const renameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -262,6 +269,19 @@ export const KanbanBoard = ({
     persistNow(nextBoard);
   };
 
+  const handleAiBoardUpdated = useCallback(
+    (updatedBoard: BoardData) => {
+      if (renameTimerRef.current) {
+        clearTimeout(renameTimerRef.current);
+        renameTimerRef.current = null;
+      }
+      boardRef.current = updatedBoard;
+      setBoard(updatedBoard);
+      onAiBoardSync?.(updatedBoard);
+    },
+    [onAiBoardSync]
+  );
+
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
   const syncLabel =
     syncStatus === "saving"
@@ -364,6 +384,15 @@ export const KanbanBoard = ({
                   )}
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsChatOpen((prev) => !prev)}
+                aria-expanded={isChatOpen}
+                data-testid="toggle-ai-sidebar"
+                className="rounded-[6px] border border-[#c9a55c]/75 bg-[#4a0e19] px-4 py-3.5 font-caps text-[10px] tracking-[0.28em] uppercase text-[#f3ead8] shadow-[inset_0_1px_0_rgba(233,212,156,0.18)] transition hover:border-[#e9d49c] hover:bg-[#5e1421]"
+              >
+                {isChatOpen ? "Close AI" : "AI Assistant"}
+              </button>
               {onLogout && (
                 <div className="flex items-center gap-3 rounded-[6px] border border-[#c9a55c]/45 bg-[#160508]/90 px-4 py-3.5">
                   {username && (
@@ -464,6 +493,13 @@ export const KanbanBoard = ({
           </DragOverlay>
         </DndContext>
       </main>
+
+      <AiChatSidebar
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        onSendMessage={onSendChat ?? sendChatMessage}
+        onBoardUpdated={handleAiBoardUpdated}
+      />
     </div>
   );
 };

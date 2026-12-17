@@ -11,6 +11,7 @@ vi.mock("@/lib/api", () => ({
   logoutUser: vi.fn(),
   fetchBoard: vi.fn(),
   saveBoard: vi.fn(),
+  sendChatMessage: vi.fn(),
 }));
 
 describe("Home API-backed authentication and persistence flow", () => {

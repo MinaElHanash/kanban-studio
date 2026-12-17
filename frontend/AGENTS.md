@@ -23,18 +23,20 @@ The `frontend/` directory contains the Next.js web application for the Project M
   - `page.tsx`: Entry route checking `/api/auth/me`, gating `<KanbanBoard />` behind `<LoginForm />`, loading board state from `GET /api/board`, and persisting mutations via `PUT /api/board`.
   - `page.test.tsx`: Component tests mocking `@/lib/api` for session restore, login, invalid credentials, board persistence, and logout.
 - `src/lib/`:
-  - `api.ts`: Fetch client (`credentials: "same-origin"`) for `/api/auth/*` and `/api/board`.
+  - `api.ts`: Fetch client (`credentials: "same-origin"`) for `/api/auth/*`, `/api/board`, and `/api/chat` (`sendChatMessage`).
   - `kanban.ts`: Core types (`Card`, `Column`, `BoardData`), `initialData` (5 default columns, 8 sample cards), pure drag-and-drop reducer `moveCard`, and `createId`.
   - `kanban.test.ts`: Unit tests for `moveCard` (same-column reorder, above/below cross-column placement, drop onto column end).
 - `src/components/`:
   - `LoginForm.tsx`: Victorian Silicon sign-in form accepting username and password with inline error feedback.
-  - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext` (with `pointerWithin` -> `closestCorners` collision detection, live `onDragOver`, and midpoint-aware `insertAfter` placement), Victorian Silicon masthead with telemetry/sync status (`SAVED`/`SAVING`/`SYNC ERROR`) and logout control, and 5-column spread. Handles drag-and-drop, debounced column rename persistence, card add, inline card edit, and card delete.
+  - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext` (with `pointerWithin` -> `closestCorners` collision detection, live `onDragOver`, and midpoint-aware `insertAfter` placement), Victorian Silicon masthead with telemetry/sync status (`SAVED`/`SAVING`/`SYNC ERROR`), AI Assistant toggle button, and logout control, plus 5-column spread and collapsible `AiChatSidebar`. Handles drag-and-drop, debounced column rename persistence, card add, inline card edit, card delete, and live board replacement from AI chat updates.
+  - `AiChatSidebar.tsx`: Collapsible right-hand Victorian Silicon AI chat drawer (defaulting to closed) with in-memory browser session history, loading state, error alert, `Board Updated` indicator, and automatic board refresh callback.
+  - `AiChatSidebar.test.tsx`: Vitest component tests covering closed-by-default toggle, Q&A vs board-mutation live refresh, conversation history forwarding, and error alerts.
   - `KanbanColumn.tsx`: Droppable column (`useDroppable`), Roman numeral header (`§ I`-`§ V`), wax-seal card counter, editable title, sortable card list, and `NewCardForm`.
   - `KanbanCard.tsx`: Sortable parchment card with inline `Edit` / `Save` / `Cancel` mode (drag disabled while editing) and `Remove` action.
   - `KanbanCardPreview.tsx`: DragOverlay card preview.
   - `NewCardForm.tsx`: Collapsible inline form for adding cards.
   - `KanbanBoard.test.tsx`: Unit/component tests covering 5-column render, column rename, card create/edit/delete.
-- `tests/kanban.spec.ts`: Playwright E2E tests verifying login rejection, valid login, column rename, card create, inline card edit, cross-column bottom drop placement, and SQLite persistence across browser reload and logout/login (resetting seed board afterwards).
+- `tests/kanban.spec.ts`: Playwright E2E tests verifying login rejection, valid login, column rename, card create, inline card edit, cross-column bottom drop placement, SQLite persistence across browser reload and logout/login, and live AI chat sidebar board updates with reload persistence (resetting seed board afterwards).
 
 ## Commands
 

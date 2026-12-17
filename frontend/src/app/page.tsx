@@ -9,6 +9,7 @@ import {
   loginUser,
   logoutUser,
   saveBoard,
+  sendChatMessage,
   type AuthUser,
 } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
@@ -97,6 +98,12 @@ export default function Home() {
     }
   }, []);
 
+  const handleAiBoardSync = useCallback((nextBoard: BoardData) => {
+    setBoard(nextBoard);
+    setSyncStatus("saved");
+    setSyncError(null);
+  }, []);
+
   if (isInitializing) {
     return (
       <div className="relative flex min-h-screen items-center justify-center bg-[#140608] bg-damask text-[#f3ead8]">
@@ -136,6 +143,8 @@ export default function Home() {
       initialBoard={board}
       username={currentUser.username}
       onPersistBoard={handlePersistBoard}
+      onSendChat={sendChatMessage}
+      onAiBoardSync={handleAiBoardSync}
       syncStatus={syncStatus}
       syncError={syncError}
       onLogout={handleLogout}

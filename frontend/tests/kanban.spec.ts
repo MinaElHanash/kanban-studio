@@ -119,3 +119,52 @@ test("signs in, persists edits across reload and logout/login, and restores clea
   // Restore clean initial seed board so the user sees a neat board on localhost:8000
   await resetBoardViaApi(page);
 });
+
+test("uses AI chat sidebar to update the board live and persists to SQLite", async ({
+  page,
+}) => {
+  await signIn(page);
+  await resetBoardViaApi(page);
+
+  // Sidebar defaults to closed
+  await expect(page.getByTestId("ai-chat-sidebar")).toHaveCount(0);
+
+  // Open AI sidebar
+  await page.getByTestId("toggle-ai-sidebar").click();
+  const sidebar = page.getByTestId("ai-chat-sidebar");
+  await expect(sidebar).toBeVisible();
+
+  // Instruct the AI to add a card and move card-1
+  await sidebar
+    .getByLabel("Instruction")
+    .fill(
+      "Create a new card titled 'AI E2E Task' with details 'Created via chat sidebar.' in the Discovery column, and move 'Align roadmap themes' (card-1) to the Review column."
+    );
+  await sidebar.getByRole("button", { name: /^send$/i }).click();
+
+  // Wait for live AI response and Board Updated indicator
+  await expect(sidebar.getByTestId("board-updated-badge")).toBeVisible({
+    timeout: 45_000,
+  });
+
+  // Board updates immediately in the UI without reloading
+  await expect(
+    page.getByTestId("column-col-discovery").getByText("AI E2E Task")
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("column-col-review").getByTestId("card-card-1")
+  ).toBeVisible();
+
+  // Reload: AI edits persist from SQLite, and sidebar defaults back to closed
+  await page.reload();
+  await expect(page.getByTestId("ai-chat-sidebar")).toHaveCount(0);
+  await expect(
+    page.getByTestId("column-col-discovery").getByText("AI E2E Task")
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("column-col-review").getByTestId("card-card-1")
+  ).toBeVisible();
+
+  // Restore clean initial seed board
+  await resetBoardViaApi(page);
+});

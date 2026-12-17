@@ -2,8 +2,8 @@
 
 ## Current Progress
 
-- **Completed and committed**: Parts 1 through 9 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, full frontend-to-backend SQLite persistence, OpenRouter AI connectivity, and authenticated `POST /api/chat` with Structured Outputs and validated SQLite persistence).
-- **Next task**: **Part 10: AI Chat Sidebar UI** (collapsible Victorian Silicon right-hand drawer defaulting to closed, in-memory browser session history, automatic live board refresh on `board_updated: true`, Vitest + Playwright E2E tests, and final Docker verification).
+- **Completed and committed**: Parts 1 through 10 (all MVP parts complete: Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, full frontend-to-backend SQLite persistence, OpenRouter AI connectivity, authenticated `POST /api/chat` Structured Outputs, and collapsible Victorian Silicon AI Chat Sidebar UI with live board refresh and full E2E verification).
+- **Next task**: All 10 MVP parts are complete and verified.
 
 ## Confirmed Architecture and Decisions
 
@@ -182,12 +182,12 @@
 ## Part 10: AI Chat Sidebar UI
 
 ### Checklist
-- [ ] Build `frontend/src/components/AiChatSidebar.tsx` styled in Victorian Silicon (collapsible/docked sidebar, message history, prompt input, loading state, error banner, and board-updated indicator).
-- [ ] Add `sendChatMessage` to `frontend/src/lib/api.ts` and integrate `AiChatSidebar` into `KanbanBoard.tsx`.
-- [ ] Automatically refresh the Kanban board UI state whenever `POST /api/chat` returns `board_updated: true`.
-- [ ] Add Vitest component tests for the AI chat sidebar (sending messages, rendering replies, live board refresh on update, error handling).
-- [ ] Add Playwright E2E test verifying AI chat interaction and automatic board refresh in the running Docker container.
-- [ ] Perform final end-to-end verification of `scripts/start.ps1`, full UI/API/AI workflows, and `scripts/stop.ps1`.
+- [x] Build `frontend/src/components/AiChatSidebar.tsx` styled in Victorian Silicon (collapsible right-hand drawer defaulting to closed, in-memory session message history, prompt input, loading state, error banner, and `Board Updated` indicator).
+- [x] Add `sendChatMessage` to `frontend/src/lib/api.ts` and integrate `AiChatSidebar` into `KanbanBoard.tsx` and `page.tsx`.
+- [x] Automatically refresh the Kanban board UI state whenever `POST /api/chat` returns `board_updated: true`.
+- [x] Add Vitest component tests for the AI chat sidebar (`AiChatSidebar.test.tsx`: toggle default closed, sending messages, rendering replies, history forwarding, live board refresh on update, error handling).
+- [x] Add Playwright E2E test verifying live AI chat interaction, automatic board refresh, and SQLite persistence in the running Docker container.
+- [x] Perform final end-to-end verification of `scripts/start.ps1`, full UI/API/AI workflows, and `scripts/stop.ps1`.
 
 ### Tests and Verification
 - `npm run test:unit`, `uv run pytest`, `npm run build`, and `npm run test:e2e` against the running Docker container on `http://localhost:8000`.
