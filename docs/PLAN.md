@@ -2,8 +2,8 @@
 
 ## Current Progress
 
-- **Completed and committed**: Parts 1 through 8 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, full frontend-to-backend SQLite persistence, and OpenRouter AI connectivity).
-- **Next task**: **Part 9: AI Kanban Structured Outputs** (`POST /api/chat` with validated Structured Outputs and SQLite persistence), followed by **Part 10** (collapsible Victorian Silicon AI Chat Sidebar UI, defaulting to closed).
+- **Completed and committed**: Parts 1 through 9 (Docker/FastAPI scaffolding, Victorian Silicon UI with inline editing and exact cross-column drag-and-drop placement, auth sign-in/logout, SQLite schema, FastAPI auth/board CRUD API, full frontend-to-backend SQLite persistence, OpenRouter AI connectivity, and authenticated `POST /api/chat` with Structured Outputs and validated SQLite persistence).
+- **Next task**: **Part 10: AI Chat Sidebar UI** (collapsible Victorian Silicon right-hand drawer defaulting to closed, in-memory browser session history, automatic live board refresh on `board_updated: true`, Vitest + Playwright E2E tests, and final Docker verification).
 
 ## Confirmed Architecture and Decisions
 
@@ -166,10 +166,10 @@
 ## Part 9: AI Kanban Structured Outputs
 
 ### Checklist
-- [ ] Define Structured Output models in `backend/app/models.py`: `ChatMessage`, `ChatRequest`, `AIChatOutput` (`reply: str`, `updated_board: BoardData | None`), and `ChatResponse` (`reply: str`, `board: BoardData`, `board_updated: bool`).
-- [ ] Extend `backend/app/ai.py` to send a clear system prompt, the current board JSON, conversation history, and user message to OpenRouter using JSON Schema `response_format` Structured Outputs.
-- [ ] Add `POST /api/chat` in `backend/app/main.py` (authenticated via `get_current_user`), validating any returned `updated_board`, saving it to SQLite when present, and returning the reply plus current board state.
-- [ ] Add comprehensive tests in `backend/tests/test_chat.py` covering Q&A without edits, creating cards, editing cards, moving cards, multi-card batch updates, SQLite persistence, and error handling on invalid AI responses.
+- [x] Define Structured Output models in `backend/app/models.py`: `ChatMessage`, `ChatRequest`, `AIChatOutput` (`reply: str`, `updated_board: BoardData | None`), and `ChatResponse` (`reply: str`, `board: BoardData`, `board_updated: bool`).
+- [x] Extend `backend/app/ai.py` to send a clear system prompt, the current board JSON, conversation history, and user message to OpenRouter using JSON Schema `response_format` Structured Outputs.
+- [x] Add `POST /api/chat` in `backend/app/main.py` (authenticated via `get_current_user`), validating any returned `updated_board`, saving it to SQLite when present, and returning the reply plus current board state.
+- [x] Add comprehensive tests in `backend/tests/test_chat.py` covering Q&A without edits, creating cards, editing cards, moving cards, deleting cards, renaming columns, multi-card batch updates, SQLite persistence, and error handling on invalid AI responses.
 
 ### Tests and Verification
 - `uv run pytest backend/tests/test_chat.py`: mocked structured-output tests cover all operations and edge cases, plus a live OpenRouter integration check verifying structured JSON output and board mutation.

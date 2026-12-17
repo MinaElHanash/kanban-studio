@@ -50,6 +50,6 @@ Per user direction, the default palette is overridden by `.agents/rules/Theme.md
 ## Working Documentation
 
 All documents for planning and executing this project live in `docs/`:
-- `docs/PLAN.md` - Master 10-part checklist, confirmed decisions, tests, and progress (Parts 1-8 complete and committed; next up is Part 9).
+- `docs/PLAN.md` - Master 10-part checklist, confirmed decisions, tests, and progress (Parts 1-9 complete and committed; next up is Part 10).
 - `docs/DATABASE.md` - Approved SQLite schema, JSON integrity rules, and seeding behavior.
 - `frontend/AGENTS.md`, `backend/AGENTS.md`, `scripts/AGENTS.md` - Component-level guides.

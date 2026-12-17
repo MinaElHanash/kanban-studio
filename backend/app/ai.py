@@ -1,9 +1,13 @@
+import json
 import os
 from pathlib import Path
 from typing import Any
 
 import httpx
 from dotenv import load_dotenv
+from pydantic import BaseModel, ValidationError
+
+from app.models import AIChatOutput, BoardData, Card, ChatMessage, Column
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODEL = "z-ai/glm-5.3:free"
@@ -11,9 +15,79 @@ DEFAULT_TIMEOUT_SECONDS = 60.0
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+KANBAN_CHAT_RESPONSE_FORMAT: dict[str, Any] = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "kanban_chat_output",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "reply": {
+                    "type": "string",
+                    "description": "Concise plain-text reply to the user with no emojis.",
+                },
+                "updated_board": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "columns": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {"type": "string"},
+                                            "title": {"type": "string"},
+                                            "cardIds": {
+                                                "type": "array",
+                                                "items": {"type": "string"},
+                                            },
+                                        },
+                                        "required": ["id", "title", "cardIds"],
+                                        "additionalProperties": False,
+                                    },
+                                },
+                                "cards": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {"type": "string"},
+                                            "title": {"type": "string"},
+                                            "details": {"type": "string"},
+                                        },
+                                        "required": ["id", "title", "details"],
+                                        "additionalProperties": False,
+                                    },
+                                },
+                            },
+                            "required": ["columns", "cards"],
+                            "additionalProperties": False,
+                        },
+                        {"type": "null"},
+                    ]
+                },
+            },
+            "required": ["reply", "updated_board"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 
 class OpenRouterError(RuntimeError):
     """Raised when an OpenRouter API request fails or returns an invalid payload."""
+
+
+class _RawUpdatedBoard(BaseModel):
+    columns: list[Column]
+    cards: list[Card] | dict[str, Card]
+
+
+class _RawAIChatOutput(BaseModel):
+    reply: str
+    updated_board: _RawUpdatedBoard | None = None
 
 
 def get_openrouter_model() -> str:
@@ -95,3 +169,97 @@ def call_openrouter(
 
 def ask_text(prompt: str, *, client: httpx.Client | None = None) -> str:
     return call_openrouter([{"role": "user", "content": prompt}], client=client)
+
+
+def _board_for_prompt(board: BoardData) -> str:
+    prompt_payload = {
+        "columns": [col.model_dump() for col in board.columns],
+        "cards": [card.model_dump() for card in board.cards.values()],
+    }
+    return json.dumps(prompt_payload, indent=2)
+
+
+def build_kanban_messages(
+    board: BoardData,
+    message: str,
+    history: list[ChatMessage],
+) -> list[dict[str, str]]:
+    system_prompt = (
+        "You are a concise project management assistant for a Kanban board.\n"
+        "Respond strictly with JSON matching the provided schema: "
+        '{"reply": string, "updated_board": {"columns": [...], "cards": [...]} | null}.\n'
+        "Rules:\n"
+        "1. If the user is only asking a question or seeking advice without requesting board changes, "
+        'set "updated_board" to null and answer clearly in "reply".\n'
+        "2. If the user asks to create, edit, move, or delete one or more cards, or rename columns, "
+        'return the complete updated board in "updated_board" preserving all unchanged columns and cards.\n'
+        "3. Keep the exact same column IDs in the exact same order (columns may be renamed, never added or removed).\n"
+        "4. Every card ID in columns[].cardIds must exist in cards, and every card in cards must appear in exactly one column.\n"
+        "5. For new cards, assign a unique id (e.g., card-9, card-10) and non-empty title.\n"
+        "6. Keep replies concise and plain text. Never use emojis.\n\n"
+        f"Current Kanban board JSON:\n{_board_for_prompt(board)}"
+    )
+
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    for item in history:
+        messages.append({"role": item.role, "content": item.content})
+    messages.append({"role": "user", "content": message})
+    return messages
+
+
+def parse_ai_chat_output(raw_content: str, current_board: BoardData) -> AIChatOutput:
+    try:
+        parsed_json = json.loads(raw_content)
+        raw_output = _RawAIChatOutput.model_validate(parsed_json)
+    except (ValueError, ValidationError) as exc:
+        raise OpenRouterError(f"AI returned invalid structured output: {exc}") from exc
+
+    updated_board: BoardData | None = None
+    if raw_output.updated_board is not None:
+        raw_cards = raw_output.updated_board.cards
+        if isinstance(raw_cards, list):
+            cards_dict: dict[str, Card] = {}
+            for card in raw_cards:
+                if card.id in cards_dict:
+                    raise OpenRouterError(
+                        f"AI returned duplicate card id '{card.id}' in updated_board."
+                    )
+                cards_dict[card.id] = card
+        else:
+            cards_dict = raw_cards
+
+        try:
+            updated_board = BoardData(
+                columns=raw_output.updated_board.columns,
+                cards=cards_dict,
+            )
+        except ValidationError as exc:
+            raise OpenRouterError(f"AI returned invalid board state: {exc}") from exc
+
+        expected_col_ids = [col.id for col in current_board.columns]
+        actual_col_ids = [col.id for col in updated_board.columns]
+        if actual_col_ids != expected_col_ids:
+            raise OpenRouterError(
+                "AI attempted to add, remove, or reorder fixed board columns."
+            )
+
+    try:
+        return AIChatOutput(reply=raw_output.reply, updated_board=updated_board)
+    except ValidationError as exc:
+        raise OpenRouterError(f"AI returned invalid reply: {exc}") from exc
+
+
+def chat_with_board(
+    board: BoardData,
+    message: str,
+    history: list[ChatMessage] | None = None,
+    *,
+    client: httpx.Client | None = None,
+) -> AIChatOutput:
+    messages = build_kanban_messages(board, message, history or [])
+    raw_content = call_openrouter(
+        messages,
+        response_format=KANBAN_CHAT_RESPONSE_FORMAT,
+        client=client,
+    )
+    return parse_ai_chat_output(raw_content, board)

@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.staticfiles import StaticFiles
 
+from app.ai import OpenRouterError, chat_with_board
 from app.auth import (
     SESSION_COOKIE_NAME,
     create_session_token,
@@ -19,7 +20,7 @@ from app.db import (
     init_db,
     save_board_for_user,
 )
-from app.models import BoardData, LoginRequest, UserResponse
+from app.models import BoardData, ChatRequest, ChatResponse, LoginRequest, UserResponse
 
 load_dotenv()
 
@@ -104,6 +105,26 @@ def update_board(
     board: BoardData, current_user: UserResponse = Depends(get_current_user)
 ) -> BoardData:
     return save_board_for_user(current_user.id, board)
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+def chat(
+    payload: ChatRequest, current_user: UserResponse = Depends(get_current_user)
+) -> ChatResponse:
+    current_board = get_board_for_user(current_user.id)
+    try:
+        result = chat_with_board(current_board, payload.message, payload.history)
+    except OpenRouterError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    if result.updated_board is not None:
+        saved_board = save_board_for_user(current_user.id, result.updated_board)
+        return ChatResponse(reply=result.reply, board=saved_board, board_updated=True)
+
+    return ChatResponse(reply=result.reply, board=current_board, board_updated=False)
 
 
 if STATIC_DIR.is_dir():
