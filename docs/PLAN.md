@@ -194,3 +194,31 @@
 
 ### Success Criteria
 - Users can chat with the AI in the Victorian Silicon sidebar, ask questions about their project, and instruct the AI to create, edit, or move one or more cards with immediate UI refresh and SQLite persistence.
+
+---
+
+## AI Feature Reliability & Integrity Success Criteria (Hardening)
+
+To prevent LLM referential drift (e.g., dangling `cardIds`, orphan cards, truncated untouched cards), raw Pydantic tracebacks in the UI, or transient OpenRouter drops, the AI subsystem MUST satisfy all criteria below:
+
+1. **Deterministic Patch Engine (No Full-Board Echo)**:
+   - The LLM returns structured `operations` (`create_card`, `edit_card`, `move_card`, `delete_card`, `rename_column`) plus `reply`, never raw full-board JSON.
+   - Python executes operations atomically on a deep copy of the current board, guaranteeing untouched cards/columns are never dropped or corrupted and fixed column IDs/order are preserved.
+   - Every board invariant (`BoardData` Pydantic integrity) is validated before writing to SQLite.
+2. **Resilient Reference Resolution & Self-Correcting Validation**:
+   - Column and card references resolve by exact ID first, then unique case-insensitive exact title match.
+   - If the LLM returns malformed JSON or an invalid operation (e.g., unknown card/column), the backend performs one automatic corrective retry feeding the validation error back to the model.
+   - If validation still fails, SQLite is never modified and the API returns a concise, human-readable error message (never raw Pydantic validation tracebacks or `errors.pydantic.dev` URLs).
+3. **Transport & Upstream Fault Tolerance**:
+   - Primary free structured-output model is `nvidia/nemotron-3.5-super-vl:free` with fallback to `z-ai/glm-5.3:free` (overridable via `OPENROUTER_MODEL`).
+   - Transient TLS/EOF/disconnect errors (`httpx.TransportError`) retry automatically on a fresh HTTP client connection; upstream `429`/`5xx` responses automatically fall back.
+4. **Full Live Scenario Verification Matrix (100% Pass)**:
+   - **A (Q&A only)**: Board questions return accurate replies with `board_updated: false` and zero mutations.
+   - **B (Create card)**: Adds a card to a target column with a unique generated ID; all existing cards remain intact.
+   - **C (Edit card)**: Updates title and/or details of one card without altering others.
+   - **D (Move card)**: Moves a card between columns (supporting `top` / `bottom` placement) with zero duplicates.
+   - **E (Delete card)**: Deletes a card cleanly from both `cards` and its column's `cardIds` with zero dangling references.
+   - **F (Rename column)**: Renames a fixed column while preserving its ID and cards.
+   - **G (Multi-operation batch)**: Executes create + edit + move + delete in a single user prompt atomically.
+   - **H (Multi-turn conversation)**: Follow-up prompt referencing a prior turn executes cleanly using session history.
+   - **I (Live Docker E2E)**: Real Chrome Playwright E2E test through the Victorian Silicon sidebar covers Q&A, create, move, delete, immediate DOM refresh, and SQLite persistence across browser reload.

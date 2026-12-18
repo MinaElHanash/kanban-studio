@@ -89,6 +89,16 @@ class ChatRequest(BaseModel):
         return stripped
 
 
+class BoardOperation(BaseModel):
+    op: Literal["create_card", "edit_card", "move_card", "delete_card", "rename_column"]
+    column_id: str | None = None
+    card_id: str | None = None
+    title: str | None = None
+    details: str | None = None
+    target_column_id: str | None = None
+    position: Literal["top", "bottom"] | None = None
+
+
 class AIChatOutput(BaseModel):
     reply: str = Field(min_length=1)
     updated_board: BoardData | None = None

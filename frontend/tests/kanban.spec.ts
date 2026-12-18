@@ -134,11 +134,11 @@ test("uses AI chat sidebar to update the board live and persists to SQLite", asy
   const sidebar = page.getByTestId("ai-chat-sidebar");
   await expect(sidebar).toBeVisible();
 
-  // Instruct the AI to add a card and move card-1
+  // Instruct the AI to create a card, move card-1, and delete card-2 in one step
   await sidebar
     .getByLabel("Instruction")
     .fill(
-      "Create a new card titled 'AI E2E Task' with details 'Created via chat sidebar.' in the Discovery column, and move 'Align roadmap themes' (card-1) to the Review column."
+      "Create a new card titled 'AI E2E Task' with details 'Created via chat sidebar.' in the Discovery column, move 'Align roadmap themes' (card-1) to the Review column, and delete 'Gather customer signals' (card-2)."
     );
   await sidebar.getByRole("button", { name: /^send$/i }).click();
 
@@ -154,6 +154,7 @@ test("uses AI chat sidebar to update the board live and persists to SQLite", asy
   await expect(
     page.getByTestId("column-col-review").getByTestId("card-card-1")
   ).toBeVisible();
+  await expect(page.getByTestId("card-card-2")).toHaveCount(0);
 
   // Reload: AI edits persist from SQLite, and sidebar defaults back to closed
   await page.reload();
@@ -164,6 +165,7 @@ test("uses AI chat sidebar to update the board live and persists to SQLite", asy
   await expect(
     page.getByTestId("column-col-review").getByTestId("card-card-1")
   ).toBeVisible();
+  await expect(page.getByTestId("card-card-2")).toHaveCount(0);
 
   // Restore clean initial seed board
   await resetBoardViaApi(page);
