@@ -110,7 +110,10 @@ def database_url() -> str:
 
 
 def get_db_path() -> Path:
-    return Path(os.environ.get("DB_PATH", str(BACKEND_DIR / "data" / "pm.db")))
+    default_path = (
+        Path("/tmp/pm.db") if os.environ.get("VERCEL") else BACKEND_DIR / "data" / "pm.db"
+    )
+    return Path(os.environ.get("DB_PATH", str(default_path)))
 
 
 def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
