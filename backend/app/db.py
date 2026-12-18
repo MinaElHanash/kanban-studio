@@ -104,7 +104,9 @@ def _utc_now() -> str:
 
 
 def database_url() -> str:
-    return os.environ.get("DATABASE_URL", "").strip()
+    return (
+        os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
+    ).strip()
 
 
 def get_db_path() -> Path:

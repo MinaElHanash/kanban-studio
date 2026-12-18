@@ -14,8 +14,8 @@ from app.auth import (
     verify_password,
 )
 from app.db import (
+    database_url,
     get_board_for_user,
-    get_database_url,
     get_db_path,
     get_user_by_id,
     get_user_by_username,
@@ -35,7 +35,7 @@ _initialized_db_target: tuple[str | None, str] | None = None
 
 def ensure_db_initialized() -> None:
     global _initialized_db_target
-    target = (get_database_url(), str(get_db_path()))
+    target = (database_url() or None, str(get_db_path()))
     if _initialized_db_target != target:
         init_db()
         _initialized_db_target = target
