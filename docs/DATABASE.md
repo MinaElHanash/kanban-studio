@@ -2,12 +2,14 @@
 
 ## Overview
 
-The Project Management MVP uses a single local **SQLite** database (`DB_PATH`, defaulting to `/app/data/pm.db` inside Docker and mounted to `./data/pm.db` on the host).
+The Project Management app supports dual database backends with the same two-table schema:
+- **PostgreSQL (Cloud / Vercel)**: Used automatically when `DATABASE_URL` (or `POSTGRES_URL`) is set (for example, Neon Postgres connected via the Vercel Marketplace), using `psycopg` with `prepare_threshold=None` for PgBouncer / pooled serverless connections.
+- **SQLite (Local / Docker / Tests)**: Used automatically when `DATABASE_URL` is unset (`DB_PATH`, defaulting to `/app/data/pm.db` inside Docker and mounted to `./data/pm.db` on the host).
 
 Design goals:
-- Support multiple users in the schema for future expansion while keeping the MVP to one default user (`user` / `password`) and one Kanban board per user.
-- Store each user's Kanban board as a single validated JSON document (`data_json`) matching the frontend `BoardData` shape for simplicity and atomic whole-board updates (both from UI edits and AI Structured Outputs).
-- Auto-create the database file, tables, and default user/board if they do not exist on startup.
+- Multi-user accounts (`POST /api/auth/register` and `POST /api/auth/login`) where each user has their own isolated Kanban board, plus a default seeded demo account (`user` / `password`).
+- Store each user's Kanban board as a single validated JSON document (`data_json`) matching the frontend `BoardData` shape for simplicity and atomic whole-board updates (both from UI edits and AI patch operations).
+- Auto-create the database tables and default user/board on startup if they do not exist.
 
 ## Schema
 

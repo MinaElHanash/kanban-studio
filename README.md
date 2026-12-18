@@ -1,19 +1,21 @@
 # Kanban Studio
 
-A full-stack Kanban Project Management web application with a Victorian Silicon interface, SQLite persistence, cookie-based authentication, and an integrated AI assistant powered by OpenRouter.
+A full-stack Kanban Project Management web application with a Victorian Silicon interface, multi-user authentication, Neon Postgres / SQLite persistence, and an integrated AI assistant powered by OpenRouter.
+
+**Live Demo**: https://kanban-studio-orcin.vercel.app
 
 ## Features
 
-- **Authentication**: Sign in and sign out backed by PBKDF2-HMAC-SHA256 password hashing and signed `HttpOnly` session cookies (`user` / `password` seeded by default; multi-user database schema).
+- **Multi-User Authentication**: Create an account (`POST /api/auth/register`) or sign in (`POST /api/auth/login`) with PBKDF2-HMAC-SHA256 password hashing and signed `HttpOnly` session cookies. Each user gets their own isolated Kanban board (a demo `user` / `password` account is also seeded by default).
 - **Interactive Kanban Board**: Five fixed stages with inline column renaming, pointer-accurate drag-and-drop card reordering and cross-column placement, and inline card creation, editing, and deletion.
-- **SQLite Persistence**: Automatic database creation and seeding on startup (`/app/data/pm.db`, mounted to `./data/pm.db` on the host) with Pydantic referential integrity validation.
+- **Postgres & SQLite Persistence**: Uses hosted PostgreSQL (`DATABASE_URL` / `POSTGRES_URL`, e.g., Neon on Vercel) in production and falls back automatically to local SQLite (`/app/data/pm.db`, mounted to `./data/pm.db`) in Docker and local tests, with Pydantic referential integrity validation.
 - **AI Project Assistant**: Collapsible right-hand chat sidebar using OpenRouter strict Structured Outputs and a deterministic patch engine (`create_card`, `edit_card`, `move_card`, `delete_card`, `rename_column`) with live board refresh, self-correcting validation retry, and automatic transient-error retry/fallback.
 
 ## Tech Stack
 
 - **Frontend**: Next.js 16 (static export), React 19, TypeScript, Tailwind CSS v4, `@dnd-kit`, self-hosted `@fontsource/*` typography.
-- **Backend**: Python 3.12, FastAPI, Pydantic v2, `httpx`, SQLite, managed with `uv`.
-- **Packaging**: Single multi-stage Docker container serving both `/api/*` and the static Next.js frontend at `/`.
+- **Backend**: Python 3.12, FastAPI, Pydantic v2, `httpx`, `psycopg`, SQLite, managed with `uv`.
+- **Deployment**: Vercel Services (`vercel.json` composing Next.js `frontend/` and FastAPI `backend/` under one domain) with Neon Postgres, plus a single multi-stage `Dockerfile` for local hosting.
 - **Testing**: `pytest` (backend), Vitest + Testing Library (frontend unit), Playwright (end-to-end against Docker).
 
 ## Quick Start (Docker)

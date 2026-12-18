@@ -23,11 +23,11 @@ The `frontend/` directory contains the Next.js web application for the Project M
   - `page.tsx`: Entry route checking `/api/auth/me`, gating `<KanbanBoard />` behind `<LoginForm />`, loading board state from `GET /api/board`, and persisting mutations via `PUT /api/board`.
   - `page.test.tsx`: Component tests mocking `@/lib/api` for session restore, login, invalid credentials, board persistence, and logout.
 - `src/lib/`:
-  - `api.ts`: Fetch client (`credentials: "same-origin"`) for `/api/auth/*`, `/api/board`, and `/api/chat` (`sendChatMessage`).
+  - `api.ts`: Fetch client (`credentials: "same-origin"`) for `/api/auth/*` (including `registerUser` and `loginUser`), `/api/board`, and `/api/chat` (`sendChatMessage`).
   - `kanban.ts`: Core types (`Card`, `Column`, `BoardData`), `initialData` (5 default columns, 8 sample cards), pure drag-and-drop reducer `moveCard`, and `createId`.
   - `kanban.test.ts`: Unit tests for `moveCard` (same-column reorder, above/below cross-column placement, drop onto column end).
 - `src/components/`:
-  - `LoginForm.tsx`: Victorian Silicon sign-in form accepting username and password with inline error feedback.
+  - `LoginForm.tsx`: Victorian Silicon Sign In / Create Account form with tab switcher, password confirmation check, and inline error feedback.
   - `KanbanBoard.tsx`: Top-level board state, `@dnd-kit/core` `DndContext` (with `pointerWithin` -> `closestCorners` collision detection, live `onDragOver`, and midpoint-aware `insertAfter` placement), Victorian Silicon masthead with telemetry/sync status (`SAVED`/`SAVING`/`SYNC ERROR`), AI Assistant toggle button, and logout control, plus 5-column spread and collapsible `AiChatSidebar`. Handles drag-and-drop, debounced column rename persistence, card add, inline card edit, card delete, and live board replacement from AI chat updates.
   - `AiChatSidebar.tsx`: Collapsible right-hand Victorian Silicon AI chat drawer (defaulting to closed) with in-memory browser session history, loading state, error alert, `Board Updated` indicator, and automatic board refresh callback.
   - `AiChatSidebar.test.tsx`: Vitest component tests covering closed-by-default toggle, Q&A vs board-mutation live refresh, conversation history forwarding, and error alerts.
