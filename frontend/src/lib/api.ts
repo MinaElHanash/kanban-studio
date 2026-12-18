@@ -18,9 +18,17 @@ export type ChatResponse = {
 
 const parseError = async (response: Response, fallback: string): Promise<string> => {
   try {
-    const data = (await response.json()) as { detail?: string };
+    const data = (await response.json()) as {
+      detail?: string | Array<{ msg?: string }>;
+    };
     if (typeof data.detail === "string" && data.detail) {
       return data.detail;
+    }
+    if (Array.isArray(data.detail) && data.detail.length > 0) {
+      const firstMsg = data.detail[0]?.msg;
+      if (typeof firstMsg === "string" && firstMsg) {
+        return firstMsg.replace(/^Value error,\s*/i, "");
+      }
     }
   } catch {
     // Ignore JSON parse errors and use fallback message
@@ -38,6 +46,22 @@ export const fetchCurrentUser = async (): Promise<AuthUser | null> => {
   }
   if (!response.ok) {
     throw new Error(await parseError(response, "Unable to verify session."));
+  }
+  return (await response.json()) as AuthUser;
+};
+
+export const registerUser = async (
+  username: string,
+  password: string
+): Promise<AuthUser> => {
+  const response = await fetch("/api/auth/register", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!response.ok) {
+    throw new Error(await parseError(response, "Unable to create account."));
   }
   return (await response.json()) as AuthUser;
 };

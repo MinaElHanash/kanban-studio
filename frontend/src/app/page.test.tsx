@@ -8,6 +8,7 @@ import * as api from "@/lib/api";
 vi.mock("@/lib/api", () => ({
   fetchCurrentUser: vi.fn(),
   loginUser: vi.fn(),
+  registerUser: vi.fn(),
   logoutUser: vi.fn(),
   fetchBoard: vi.fn(),
   saveBoard: vi.fn(),
@@ -89,5 +90,32 @@ describe("Home API-backed authentication and persistence flow", () => {
     await userEvent.click(screen.getByRole("button", { name: /log out/i }));
     expect(await screen.findByLabelText("Username")).toBeInTheDocument();
     expect(api.logoutUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports creating a new account with password confirmation validation", async () => {
+    vi.mocked(api.fetchCurrentUser).mockResolvedValueOnce(null);
+    vi.mocked(api.registerUser).mockResolvedValueOnce({ id: 2, username: "alice" });
+    vi.mocked(api.fetchBoard).mockResolvedValueOnce(initialData);
+
+    render(<Home />);
+    await userEvent.click(await screen.findByRole("tab", { name: /create account/i }));
+
+    await userEvent.type(screen.getByLabelText("Username"), "alice");
+    await userEvent.type(screen.getByLabelText("Password"), "secret123");
+    await userEvent.type(screen.getByLabelText("Confirm Password"), "mismatch");
+    await userEvent.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /passwords do not match/i
+    );
+    expect(api.registerUser).not.toHaveBeenCalled();
+
+    const confirmInput = screen.getByLabelText("Confirm Password");
+    await userEvent.clear(confirmInput);
+    await userEvent.type(confirmInput, "secret123");
+    await userEvent.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
+    expect(api.registerUser).toHaveBeenCalledWith("alice", "secret123");
   });
 });

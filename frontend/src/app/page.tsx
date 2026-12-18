@@ -8,6 +8,7 @@ import {
   fetchCurrentUser,
   loginUser,
   logoutUser,
+  registerUser,
   saveBoard,
   sendChatMessage,
   type AuthUser,
@@ -78,6 +79,20 @@ export default function Home() {
     }
   };
 
+  const handleRegister = async (
+    username: string,
+    password: string
+  ): Promise<string | null> => {
+    try {
+      const user = await registerUser(username, password);
+      setCurrentUser(user);
+      await loadUserBoard();
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : "Unable to create account.";
+    }
+  };
+
   const handleLogout = async () => {
     await logoutUser();
     setCurrentUser(null);
@@ -120,7 +135,7 @@ export default function Home() {
   }
 
   if (!currentUser) {
-    return <LoginForm onLogin={handleLogin} />;
+    return <LoginForm onLogin={handleLogin} onRegister={handleRegister} />;
   }
 
   if (!board) {

@@ -14,6 +14,7 @@ from app.auth import (
     verify_password,
 )
 from app.db import (
+    create_user,
     database_url,
     get_board_for_user,
     get_db_path,
@@ -22,7 +23,14 @@ from app.db import (
     init_db,
     save_board_for_user,
 )
-from app.models import BoardData, ChatRequest, ChatResponse, LoginRequest, UserResponse
+from app.models import (
+    BoardData,
+    ChatRequest,
+    ChatResponse,
+    LoginRequest,
+    RegisterRequest,
+    UserResponse,
+)
 
 load_dotenv()
 
@@ -92,15 +100,10 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/auth/login", response_model=UserResponse)
-def login(payload: LoginRequest, request: Request, response: Response) -> UserResponse:
-    user = get_user_by_username(payload.username.strip())
-    if not user or not verify_password(payload.password, user["password_hash"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password.",
-        )
-    token = create_session_token(user["id"], user["username"])
+def _set_session_cookie(
+    request: Request, response: Response, user_id: int, username: str
+) -> None:
+    token = create_session_token(user_id, username)
     is_https = (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto") == "https"
@@ -113,6 +116,45 @@ def login(payload: LoginRequest, request: Request, response: Response) -> UserRe
         samesite="lax",
         path="/",
     )
+
+
+@app.post(
+    "/api/auth/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(
+    payload: RegisterRequest, request: Request, response: Response
+) -> UserResponse:
+    existing = get_user_by_username(payload.username)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username is already taken.",
+        )
+    try:
+        user_id = create_user(payload.username, payload.password)
+    except Exception as exc:
+        if "unique" in str(exc).lower():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Username is already taken.",
+            ) from exc
+        raise
+    get_board_for_user(user_id)
+    _set_session_cookie(request, response, user_id, payload.username)
+    return UserResponse(id=user_id, username=payload.username)
+
+
+@app.post("/api/auth/login", response_model=UserResponse)
+def login(payload: LoginRequest, request: Request, response: Response) -> UserResponse:
+    user = get_user_by_username(payload.username.strip())
+    if not user or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
+        )
+    _set_session_cookie(request, response, user["id"], user["username"])
     return UserResponse(id=user["id"], username=user["username"])
 
 

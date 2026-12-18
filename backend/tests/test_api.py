@@ -158,3 +158,70 @@ def test_multi_user_board_isolation(isolated_db: Path):
         user_board = client_user.get("/api/board").json()
         assert user_board["columns"][0]["title"] == "Backlog"
         assert client_alice.get("/api/board").json()["columns"][0]["title"] == "Alice Backlog"
+
+
+def test_register_creates_isolated_user_and_session(isolated_db: Path):
+    with TestClient(app) as client_new, TestClient(app) as client_default:
+        reg_resp = client_new.post(
+            "/api/auth/register",
+            json={"username": "new_member", "password": "strongpass123"},
+        )
+        assert reg_resp.status_code == 201
+        assert reg_resp.json()["username"] == "new_member"
+        assert "pm_session" in reg_resp.cookies
+
+        assert client_new.get("/api/auth/me").json()["username"] == "new_member"
+
+        # New user gets their own isolated board
+        new_board = client_new.get("/api/board").json()
+        new_board["columns"][0]["title"] = "Member Inbox"
+        assert client_new.put("/api/board", json=new_board).status_code == 200
+
+        # Default user's board is untouched
+        assert (
+            client_default.post(
+                "/api/auth/login", json={"username": "user", "password": "password"}
+            ).status_code
+            == 200
+        )
+        assert client_default.get("/api/board").json()["columns"][0]["title"] == "Backlog"
+
+        # Log out and sign back in with the newly registered credentials
+        assert client_new.post("/api/auth/logout").status_code == 200
+        assert client_new.get("/api/auth/me").status_code == 401
+        relogin = client_new.post(
+            "/api/auth/login",
+            json={"username": "new_member", "password": "strongpass123"},
+        )
+        assert relogin.status_code == 200
+        assert (
+            client_new.get("/api/board").json()["columns"][0]["title"] == "Member Inbox"
+        )
+
+
+def test_register_rejects_duplicate_and_invalid_inputs(isolated_db: Path):
+    with TestClient(app) as client:
+        dup = client.post(
+            "/api/auth/register",
+            json={"username": "user", "password": "anotherpassword"},
+        )
+        assert dup.status_code == 409
+        assert "already taken" in dup.json()["detail"].lower()
+
+        short_user = client.post(
+            "/api/auth/register",
+            json={"username": "ab", "password": "strongpass123"},
+        )
+        assert short_user.status_code == 422
+
+        bad_chars = client.post(
+            "/api/auth/register",
+            json={"username": "bad:name", "password": "strongpass123"},
+        )
+        assert bad_chars.status_code == 422
+
+        short_pass = client.post(
+            "/api/auth/register",
+            json={"username": "valid_user", "password": "12345"},
+        )
+        assert short_pass.status_code == 422
