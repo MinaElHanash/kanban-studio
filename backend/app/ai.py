@@ -17,7 +17,7 @@ OPENROUTER_FALLBACK_MODELS = ("z-ai/glm-5.3:free",)
 RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
 DEFAULT_TIMEOUT_SECONDS = 60.0
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 _NULLABLE_STRING: dict[str, Any] = {"anyOf": [{"type": "string"}, {"type": "null"}]}
 

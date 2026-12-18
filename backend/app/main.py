@@ -15,6 +15,8 @@ from app.auth import (
 )
 from app.db import (
     get_board_for_user,
+    get_database_url,
+    get_db_path,
     get_user_by_id,
     get_user_by_username,
     init_db,
@@ -28,9 +30,20 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(os.environ.get("STATIC_DIR", str(BACKEND_DIR / "static")))
 
 
+_initialized_db_target: tuple[str | None, str] | None = None
+
+
+def ensure_db_initialized() -> None:
+    global _initialized_db_target
+    target = (get_database_url(), str(get_db_path()))
+    if _initialized_db_target != target:
+        init_db()
+        _initialized_db_target = target
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
+    ensure_db_initialized()
     yield
 
 
@@ -39,6 +52,8 @@ app = FastAPI(title="Project Management MVP", lifespan=lifespan)
 
 @app.middleware("http")
 async def add_cache_control_headers(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        ensure_db_initialized()
     response = await call_next(request)
     path = request.url.path
     if path.startswith("/_next/static/"):
@@ -78,7 +93,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/auth/login", response_model=UserResponse)
-def login(payload: LoginRequest, response: Response) -> UserResponse:
+def login(payload: LoginRequest, request: Request, response: Response) -> UserResponse:
     user = get_user_by_username(payload.username.strip())
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(
@@ -86,10 +101,15 @@ def login(payload: LoginRequest, response: Response) -> UserResponse:
             detail="Invalid username or password.",
         )
     token = create_session_token(user["id"], user["username"])
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+    )
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
         httponly=True,
+        secure=is_https,
         samesite="lax",
         path="/",
     )
